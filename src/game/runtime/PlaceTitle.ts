@@ -1,4 +1,5 @@
 import { HAND_FONT, INK, PAPER_SURFACE, paperTexture, seedOf, tornEdge } from '@/game/runtime/uiStyle';
+import { showGlyphs } from '@/game/dialogs/ValleySpeech';
 
 /**
  * UMA TIRA DE PAPEL ESCRITA À MÃO no alto da tela, que aparece, fica um pouco e some sozinha — sem tecla nenhuma, sem
@@ -67,6 +68,20 @@ export class PlaceTitle {
   /** O que está escrito: a linha grande e, se houver, a pequena embaixo. */
   public get text(): string {
     return this.sub ? `${this.main} · ${this.sub}` : this.main;
+  }
+
+  public showSymbols(main: string | undefined, sub: string): void {
+    const title = this.root.querySelector<HTMLElement>('.zh-place-main');
+    const caption = this.root.querySelector<HTMLElement>('.zh-place-sub');
+    if (title && main) showGlyphs(title, main, this.main);
+    if (caption && sub) showGlyphs(caption, sub, this.sub);
+  }
+
+  public showClock(reading: string): void {
+    const title = this.root.querySelector<HTMLElement>('.zh-place-main');
+    if (!title) return;
+    title.textContent = reading;
+    title.setAttribute('aria-label', this.main);
   }
 
   public get isGone(): boolean {

@@ -4,6 +4,7 @@ import type { NpcKind } from '@/game/world/ScreenContent';
 export type DialogLine = {
   speaker: 'npc' | 'narrator';
   text: string;
+  symbols?: string;
 };
 
 export type DialogScript = {
@@ -65,11 +66,11 @@ export const NPC_DIALOGS: Record<NpcKind, NpcDefinition> = {
     npcAssetKey: NPC_VISUALS.mimic.key,
     npcFrame: NPC_VISUALS.mimic.frame,
     lines: [
-      n('Ola! Eu sou um NPC completamente normal.'),
-      r('Ele sorri de um jeito que nao parece natural.'),
-      n('Nao sou um mimico. Isso seria absurdo.'),
-      r('Seus olhos nao piscam. Nenhuma vez.'),
-      n('Por favor, continue andando.'),
+      { ...n('Ola! Eu sou um NPC completamente normal.'), symbols: 'Pessoa|Amizade' },
+      { ...r('Ele sorri de um jeito que nao parece natural.'), symbols: 'Olhar|Algo falta' },
+      { ...n('Nao sou um mimico. Isso seria absurdo.'), symbols: 'Evitar|Baú' },
+      { ...r('Seus olhos nao piscam. Nenhuma vez.'), symbols: 'Olhar|Esperar|Olhar' },
+      { ...n('Por favor, continue andando.'), symbols: 'Ir|Trilha' },
     ],
   },
 

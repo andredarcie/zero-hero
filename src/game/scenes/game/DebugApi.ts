@@ -106,6 +106,7 @@ export class DebugApi {
         heroScale: this.host.hero.scaleX,
         levelName: getWorldName(),
         dialogOpen: this.host.dialog.dialogOpen,
+        dialogGlyphs: this.host.dialog.dialogOverlay?.visibleGlyphs,
         itemGetOpen: this.host.hand.itemGetOpen,
         cutsceneActive: this.host.cutsceneActive,
         resting: this.host.camp.rest.isResting,

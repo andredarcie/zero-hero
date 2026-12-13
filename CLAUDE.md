@@ -1,6 +1,6 @@
 # Zero the Hero
 
-Aventura **cozy** top-down em pixel art, **em inglês e pt-BR** (local abre sempre em pt-BR). O **motor próprio**
+Aventura **cozy** top-down em pixel art, **com diálogos e mensagens em símbolos**. O **motor próprio**
 (`src/game/engine/`, `import * as Engine from '@/game/engine'`) cuida da lógica, input e UI num canvas
 **transparente**; o mundo embaixo dele é **3D de verdade** (Three.js, `src/game/render3d/`). O motor (cenas, laço,
 tweens, relógio, teclado/toque, texturas, desenho WebGL 2D, texto) tem contas e ordem de eventos FIXAS, travadas pelo
@@ -18,16 +18,14 @@ planta carnívora foram REMOVIDOS por inteiro (código, arquivos e conteúdo). `
    costas, a finca no chão (ela fica ali para sempre e bloqueia o tile), olha em volta entre
    vaga-lumes, e o mago chega andando e fala. Toca uma vez por partida (`introSeen` no save).
 2. **As quests da Sisi, do Marco e da Thea são em etapas** e têm dono próprio (`quests/`). **Os outros vizinhos** (`dialogs/NpcQuests.ts`): um pedido pequeno por NPC, cada um com o PRESENTE
-   que o torna possível (`gift`). Pedido novo = uma entrada lá + falas `npc.<id>`/`npc.<id>Done`
-   no locale.
+   que o torna possível (`gift`). Pedido novo = uma entrada lá + sequências `npc.<id>`/`npc.<id>Done`
+   em `src/game/dialogs/valleySpeech.json`.
 3. **O portão** (`openGardenGate`): quando `allQuestsDone()`, o `gardenGate` do centro abre.
 4. **A fogueira do fim** (`hearth`, `tendHearthAt` → `playRoastEnding` → `rollCredits`): Z acende,
    Z de novo com um graveto na mão assa um MARSHMALLOW (o pacote mora ao lado do fogo). Os amigos
    chegam pelo portão, depois a nave traz a Thea (`entities/HearthReunion.ts`), e os créditos voltam ao título.
 
-`npm run playtest -- zerar` joga tudo isso do título aos créditos com o teclado. **O texto do jogo
-mora nos locales — `en.json` e `pt-br.json`, as MESMAS chaves nos dois** —, inclusive o roteiro
-`<id>Done`; o `world.json` guarda retrato, cor e voz. Texto novo entra nos dois arquivos. **AS FALAS DOS PERSONAGENS moram em `src/game/i18n/dialogos/pt-br.json` e `en.json`**, uma seção por personagem com a `filosofia` (escola e LIVROS: só referência) e as `falas` pelo caminho que o código pede; o `i18n.ts` as junta ao locale. Fala de personagem nova entra LÁ, nunca nos `locales/`. **Cada personagem segue UMA escola filosófica, só dele** (nenhuma escola nem pensador principal repetido) sobre o sentido da vida: fala nova tem de caber nela e sair dos livros dela. `node scripts/dialogos.mjs --check` confere isso e que pt-br e en têm a mesma forma. **Os nomes também saem da escola** (`filosofia.nome` diz de onde): Zero (Sartre, começa do nada), Sati (o mago: a atenção plena), Sinope (o gato: a cidade de Diógenes), Shui (Taoísmo, a água), Sisi (Camus, Sísifo), Marco (estoicismo, Marco Aurélio), Thea (Aristóteles, theoria). O código, os comentários, os testes e as seções do `dialogos` ainda usam os nomes antigos (Shui = Shui, Sisi = Sisi, Marco = Marco, Thea = Thea): só o texto do jogo mudou. **Todo texto usa o MÍNIMO de palavras** — só a essência, nada de floreio (pedido do autor). **TODA FALA É VERSO** (pedido do autor), e **o PADRÃO DE ESCRITA é o `docs/escrita-em-verso.md`: ler ANTES de escrever qualquer verso** (lida uma vez em voz alta, um leigo entende; ordem direta, palavras do dia a dia, a escola como conselho prático; se a rima e a clareza brigam, troca-se a rima): quadras de 6 a 9 sílabas rimando o 2º e o 4º verso, UMA ESTROFE POR CAIXA (a quadra inteira, `\n` quebra o verso; a caixa recua o 2º e o 4º, não quebra verso e tem a largura do poema: `runtime/poemLayout`), e dístico na fala curta ou encaixada; a regra mora no `_verso` do `dialogos/pt-br.json` e o `src/game/i18n/versos.test.ts` reprova verso fora do metro e rima que não fecha. O inglês é outro poema (8·6·8·6), conferido de ouvido.
+`npm run playtest -- zerar` joga tudo isso do título aos créditos com o teclado. **Diálogos e mensagens usam um único catálogo, `src/game/dialogs/valleySpeech.json`, e a arte de `public/assets/ui/valley-glyphs.png`.** As fichas e os versos em `i18n/dialogos/` guardam a intenção dramática e servem de referência para acessibilidade e conversas antigas. A fala avança um símbolo por vez, com a voz do personagem. O `world.json` guarda retrato, cor e voz.
 
 ## O save da aventura
 

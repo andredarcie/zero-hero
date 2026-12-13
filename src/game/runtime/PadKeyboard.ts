@@ -1,4 +1,5 @@
 import { t } from '@/game/i18n/i18n';
+import { showGlyphs } from '@/game/dialogs/ValleySpeech';
 import { HAND_FONT, INK } from '@/game/runtime/uiStyle';
 
 /**
@@ -16,6 +17,9 @@ const LETTERS: readonly (readonly string[])[] = [
 ];
 type Special = 'shift' | 'space' | 'erase' | 'done';
 const SPECIALS: readonly Special[] = ['shift', 'space', 'erase', 'done'];
+const SPECIAL_GLYPHS: Readonly<Record<Special, string>> = {
+  shift: 'Ir@270', space: 'Em seguida', erase: 'Ir@180', done: 'Concluído',
+};
 
 const CSS = `
 .zh-padkb { margin: 10px auto 4px; display: grid; gap: 4px; font-family: ${HAND_FONT}; color: ${INK}; }
@@ -51,7 +55,9 @@ export class PadKeyboard {
     style.textContent = CSS;
     this.element.appendChild(style);
     for (const letters of LETTERS) this.addRow(letters.map((ch) => ({ label: ch, act: () => this.type(ch) })));
-    this.addRow(SPECIALS.map((kind) => ({ label: t(`home.sign.pad.${kind}`), act: () => this.special(kind), wide: true })));
+    this.addRow(SPECIALS.map((kind) => ({
+      label: t(`home.sign.pad.${kind}`), act: () => this.special(kind), glyph: SPECIAL_GLYPHS[kind],
+    })));
     this.render();
   }
 
@@ -71,7 +77,7 @@ export class PadKeyboard {
     }
   }
 
-  private addRow(keys: { label: string; act: () => void; wide?: boolean }[]): void {
+  private addRow(keys: { label: string; act: () => void; glyph?: string }[]): void {
     const rowEl = document.createElement('div');
     rowEl.className = 'zh-padkb-row';
     const row: HTMLButtonElement[] = [];
@@ -80,8 +86,11 @@ export class PadKeyboard {
       const b = document.createElement('button');
       b.type = 'button';
       b.tabIndex = -1;
-      b.textContent = k.label;
-      if (k.wide) b.classList.add('zh-wide');
+      if (k.glyph) {
+        b.classList.add('zh-wide');
+        b.style.setProperty('--glyph-size', '1.15em');
+        showGlyphs(b, k.glyph, k.label);
+      } else b.textContent = k.label;
       b.addEventListener('click', () => { this.row = r; this.col = c; k.act(); this.render(); });
       // O botão não rouba o foco da linha (no computador, o teclado continua escrevendo nela).
       b.addEventListener('pointerdown', (e) => e.preventDefault());

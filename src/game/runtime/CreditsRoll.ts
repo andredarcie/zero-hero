@@ -1,14 +1,13 @@
 import { getSoundManager } from '@/game/audio/SoundManager';
+import { glyphSequence, showGlyphs, speechFor } from '@/game/dialogs/ValleySpeech';
 import { t, tLines } from '@/game/i18n/i18n';
-import { ENDING_SCREEN, splitEpigraph } from '@/game/runtime/endingScreen';
+import { ENDING_SCREEN } from '@/game/runtime/endingScreen';
 import { BOOK_FONT, HAND_FONT } from '@/game/runtime/uiStyle';
 
 /** Quanto os nomes levam para atravessar a tela, de baixo até sumir em cima. */
 export const CREDITS_SCROLL_MS = 26000;
 /** A tela some antes de `onDone`. */
 const FADE_OUT_MS = 1200;
-/** A tinta das pequenas coisas: o ouro do fogo, sobre o creme do resto da frase. */
-const SMALL_THINGS_INK = '#f2c46d';
 
 /**
  * OS CRÉDITOS. Uma tela DOM por cima de tudo: o quadro escurece; a frase das pequenas coisas aparece, o resto dela
@@ -37,7 +36,7 @@ export class CreditsRoll {
     const epigraph = this.buildEpigraph();
     const end = document.createElement('div');
     end.className = 'zh-credits-end';
-    end.textContent = t('ending.theEnd');
+    showGlyphs(end, 'Concluído', t('ending.theEnd'));
     // "The End" é escrito a pena, como a última linha do caderno do herói (ver uiStyle).
     end.style.cssText = `position:absolute;top:40%;width:100%;text-align:center;font-family:${HAND_FONT};`
       + `font-size:clamp(26px,5.4vw,58px);line-height:1.6;opacity:0;transition:opacity ${ENDING_SCREEN.theEndMs}ms ease;`;
@@ -48,7 +47,7 @@ export class CreditsRoll {
     requestAnimationFrame(() => { root.style.opacity = '1'; });
 
     window.addEventListener('keydown', this.onKey, true);
-    const plain = Array.from(epigraph.querySelectorAll<HTMLElement>('span:not([data-strong])'));
+    const plain = Array.from(epigraph.querySelectorAll<HTMLElement>('.zh-valley-glyph:not([data-strong])'));
     this.later(ENDING_SCREEN.phraseIn, () => { epigraph.style.opacity = '1'; });
     // O resto da frase apaga devagar; as pequenas coisas ficam onde estavam, sozinhas.
     this.later(ENDING_SCREEN.restOut, () => { for (const span of plain) span.style.opacity = '0'; });
@@ -87,17 +86,13 @@ export class CreditsRoll {
     epigraph.style.cssText = 'position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:min(880px,86vw);'
       + `text-align:center;font-family:${HAND_FONT};font-weight:400;font-size:clamp(22px,4.2vw,46px);line-height:1.35;`
       + `color:#d9ccb0;opacity:0;transition:opacity ${ENDING_SCREEN.phraseInMs}ms ease;`;
-    for (const part of splitEpigraph(t('ending.epigraph'))) {
-      const span = document.createElement('span');
-      span.textContent = part.text;
-      if (part.strong) {
-        span.dataset.strong = '';
-        span.style.cssText = `font-weight:700;color:${SMALL_THINGS_INK};`;
-      } else {
-        span.style.cssText = `transition:opacity ${ENDING_SCREEN.restOutMs}ms ease;`;
-      }
-      epigraph.appendChild(span);
-    }
+    epigraph.setAttribute('aria-label', t('ending.epigraph'));
+    const glyphs = glyphSequence(speechFor('ending.epigraph')?.[0] ?? 'Herói|Trilha|Criar');
+    glyphs.forEach((glyph, index) => {
+      if (index === glyphs.length - 1) glyph.dataset.strong = '';
+      glyph.style.transition = `opacity ${ENDING_SCREEN.restOutMs}ms ease`;
+    });
+    epigraph.append(...glyphs);
     return epigraph;
   }
 
@@ -109,9 +104,8 @@ export class CreditsRoll {
       + 'font-size:clamp(14px,2.4vw,22px);';
     for (const line of tLines('ending.credits')) {
       const p = document.createElement('div');
-      p.textContent = line.text;
-      if (line.speaker === 'narrator') p.style.cssText = 'color:#a89c7e;font-size:0.8em;margin-top:1.4em;font-variant:small-caps;letter-spacing:0.05em;';
-      else p.style.cssText = 'color:#e7dcc4;';
+      if (line.speaker === 'narrator') p.style.cssText = 'font-size:1.1em;margin-top:1.4em;';
+      showGlyphs(p, line.symbols ?? 'Pessoa', line.text);
       roll.appendChild(p);
     }
     return roll;

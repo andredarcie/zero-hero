@@ -1,5 +1,9 @@
 # Project guidance
 
+## Symbol dialogue
+
+Show one idea per dialogue bubble. In `src/game/dialogs/valleySpeech.json`, separate independent ideas within a source line with ` / `. Keep together the symbols that form one instruction, such as a tool, its action, and what it is used on. Use the same separator between accessible descriptions. When the original dialogue is written in verse, keep the verses in `falas` and add the pictogram descriptions under `_simbolos` in both dialogue catalogs.
+
 ## Active world model
 
 The primary game is the chunk-builder mode. A run starts on the fixed campfire clearing and the player creates the surrounding world by buying chunk cards with coins dropped by undead.

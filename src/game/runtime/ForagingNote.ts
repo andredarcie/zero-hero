@@ -1,3 +1,4 @@
+import { showGlyphs, speechFor } from '@/game/dialogs/ValleySpeech';
 // A FICHA DO COGUMELO: o papel rasgado com a foto, o nome e as notas escritas a pena, e o papel dobrando ao fechar.
 
 import { t, tWords } from '@/game/i18n/i18n';
@@ -115,17 +116,18 @@ export class ForagingNote {
 
     const name = document.createElement('h2');
     name.className = 'zh-note-name';
-    name.appendChild(ink(document.createElement('span'), t(`items.name.${this.host.kind}`)));
-    const latin = document.createElement('p');
-    latin.className = 'zh-note-latin';
-    latin.appendChild(ink(document.createElement('span'), t(`${species}.latin`)));
-    // O nome científico sublinhado à mão, como num caderno de campo.
-    latin.appendChild(stroke('zh-under', 'M1 6 C 18 3, 34 8, 52 5 S 84 3, 99 6', '0 0 100 10', 380));
+    const nameLabel = [t(`items.name.${this.host.kind}`), t(`${species}.latin`)].join('. ');
+    const nameInk = ink(document.createElement('span'), nameLabel);
+    showGlyphs(nameInk, speechFor(species + '.named')?.[0] ?? 'Cogumelo', nameLabel);
+    name.appendChild(nameInk);
     const row = document.createElement('div');
     row.className = 'zh-note-edible-row';
     const edible = document.createElement('span');
     edible.className = `zh-note-edible zh-${this.host.spec.edibility}`;
-    edible.appendChild(ink(document.createElement('span'), t(`fungi.edibility.${this.host.spec.edibility}`)));
+    const edibleLabel = t(`fungi.edibility.${this.host.spec.edibility}`);
+    const edibleInk = ink(document.createElement('span'), edibleLabel);
+    showGlyphs(edibleInk, this.host.spec.edibility === 'edible' ? 'Comer' : 'Evitar|Comer', edibleLabel);
+    edible.appendChild(edibleInk);
     // ...e a comestibilidade CIRCULADA, numa volta só, que passa do ponto onde começou.
     edible.appendChild(stroke('zh-ring',
       'M14 30 C 4 20, 14 6, 44 4 C 76 2, 98 10, 96 24 C 94 38, 60 44, 30 40 C 10 37, 4 28, 12 16 C 16 11, 24 8, 30 7',
@@ -133,13 +135,12 @@ export class ForagingNote {
     row.appendChild(edible);
     const notes = document.createElement('ul');
     notes.className = 'zh-note-notes';
-    for (const line of tWords(`${species}.notes`)) {
-      const li = document.createElement('li');
-      li.appendChild(ink(document.createElement('span'), `~ ${line}`));
-      notes.appendChild(li);
-    }
+    const noteText = tWords(`${species}.notes`).join(' ');
+    const noteInk = ink(document.createElement('li'), noteText);
+    showGlyphs(noteInk, speechFor(species + '.curiosity')?.[0] ?? 'Olhar|Cogumelo', noteText);
+    notes.appendChild(noteInk);
     this.writeEndMs = at;
-    paper.append(photo, name, latin, row, notes);
+    paper.append(photo, name, row, notes);
     note.appendChild(paper);
     return note;
   }

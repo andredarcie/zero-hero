@@ -1,4 +1,5 @@
 import { paperTexture } from '@/game/runtime/uiStyle';
+import { showGlyphs } from '@/game/dialogs/ValleySpeech';
 
 /**
  * A TÁBUA DO MODO DE CONSTRUÇÃO (runtime/BuildOverlay): o título com o material guardado na bancada, e as cartas do que
@@ -25,12 +26,12 @@ export const renderTop = (
   top.replaceChildren();
   const head = document.createElement('div');
   head.className = 'zh-build-title';
-  head.textContent = title;
+  head.style.setProperty('--glyph-size', '1.25em');
+  showGlyphs(head, 'Casa|Criar', title);
   const row = document.createElement('div');
   row.className = 'zh-build-stock';
   for (const s of stock) {
     const chip = document.createElement('span');
-    chip.title = s.label;
     chip.setAttribute('aria-label', `${s.label}: ${s.count}`);
     const img = document.createElement('img');
     img.src = s.icon;
@@ -65,10 +66,11 @@ export const renderCards = (
     art.alt = card.name;
     const name = document.createElement('div');
     name.className = 'name';
-    name.textContent = card.name;
+    name.style.setProperty('--glyph-size', '1.2em');
+    showGlyphs(name, card.state === 'ready' ? 'Colocar' : 'Algo falta', card.name);
     const needs = document.createElement('div');
     needs.className = 'needs';
-    if (card.needs.length === 0) needs.textContent = opts.giftText;
+    if (card.needs.length === 0) showGlyphs(needs, 'Entregar', opts.giftText);
     for (const n of card.needs) {
       const slot = document.createElement('span');
       if (n.have < n.need) slot.className = 'lack';
@@ -80,7 +82,7 @@ export const renderCards = (
     }
     el.append(art, name, needs);
     // quem lê a tela ouve a carta inteira: o nome e o preço (ou "presente")
-    const price = card.needs.length === 0 ? needs.textContent ?? '' : card.needs.map((n) => `${n.need} ${n.label}`).join(', ');
+    const price = card.needs.length === 0 ? opts.giftText : card.needs.map((n) => `${n.need} ${n.label}`).join(', ');
     el.setAttribute('aria-label', `${card.name} — ${price}`);
     if (card.state !== 'ready') el.setAttribute('aria-disabled', 'true');
     el.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); opts.onPick(card.kind); });

@@ -56,8 +56,23 @@ export default {
     // O mago chega e fala.
     await page.waitForFunction(() => window.gameDebug.getState().dialogOpen, null, { timeout: 30000 });
     await shot('mago', { note: 'O mago ao lado do cavaleiro' });
-    for (let i = 0; i < 40 && (await state()).dialogOpen; i += 1) {
-      await page.keyboard.down('z'); await sleep(50); await page.keyboard.up('z'); await sleep(400);
+    for (let index = 0; index < 8; index += 1) {
+      await page.locator('.zh-dlg-next.zh-ready').waitFor({ state: 'visible', timeout: 8000 });
+      const body = page.locator('.zh-dlg-body');
+      const glyphs = await body.locator(':scope > .zh-valley-glyph.zh-on').count();
+      assert(`Mago: fala ${index + 1} mostra apenas símbolos e mantém a descrição acessível`,
+        glyphs > 0 && glyphs === await body.locator(':scope > *').count()
+        && (await body.textContent()).trim() === '' && Boolean(await body.getAttribute('aria-label')));
+      if (index === 3) {
+        const route = await body.locator('[data-glyph]').evaluateAll(nodes => nodes.map(node => node.dataset.glyph));
+        assert('Mago: o caminho ocupa um balão próprio', route.join('|') === 'Lago|Ir|Acampamento', route.join(' '));
+      }
+      if (index === 4) {
+        const rest = await body.locator('[data-glyph]').evaluateAll(nodes => nodes.map(node => node.dataset.glyph));
+        assert('Mago: descansar aparece no balão seguinte', rest.join('|') === 'Descansar', rest.join(' '));
+      }
+      if ([0, 3].includes(index)) await shot(`simbolos-${index + 1}`, { note: 'A fala do Mago no balão de símbolos' });
+      await page.locator('.zh-dlg-next.zh-ready').click();
     }
     await page.waitForFunction(() => {
       const s = window.gameDebug.getState();

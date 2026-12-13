@@ -6,7 +6,7 @@ import { FUNGUS_SPECS, isMushroomKind } from '@/game/fungi/fungi';
 import { getSoundManager } from '@/game/audio/SoundManager';
 import { t, tWords } from '@/game/i18n/i18n';
 import { adventureState } from '@/game/runtime/adventureState';
-import { notebookEntries, type NotebookEntry } from '@/game/runtime/notebook';
+import { notebookEntries, type NotebookEntry, type NotebookSection } from '@/game/runtime/notebook';
 import { NotebookOverlay, type NotebookPage, type NotebookView } from '@/game/runtime/NotebookOverlay';
 import { isTouchDevice } from '@/game/runtime/PauseMenu';
 import type { AnimalKind } from '@/game/runtime/sketches';
@@ -17,6 +17,11 @@ import type * as Engine from '@/game/engine';
 import type { GameScene } from '../GameScene';
 import type { AnimalSketching } from './AnimalSketching';
 import { ITEM_VISUAL_2D } from './sceneDefs';
+
+const SECTION_GLYPHS: Record<NotebookSection, string> = {
+  tools: 'Machado', materials: 'Pedra', home: 'Casa', neighbours: 'Amizade',
+  mushrooms: 'Cogumelo', animals: 'Rato', relics: 'Baú',
+};
 
 /** O que CampNotebook usa de GameScene (e a cena do motor, de onde saem as artes). */
 export type CampNotebookHost = Engine.Scene & Pick<GameScene, 'actions' | 'seenItems' | 'steps'>;
@@ -58,9 +63,10 @@ export class CampNotebook {
       close: t('notebook.close'),
       count: t('notebook.count').replace('{n}', String(known)).replace('{total}', String(entries.length)),
       pages: entries.map((e) => {
-        if (e.section === 'animals') return this.animalPage(e);
-        if (isRelicKind(e.kind)) return this.relicPage(e.kind, e.known);
-        return this.page(e.kind as HeldItemKind, t(`notebook.sections.${e.section}`), e.known);
+        const page = e.section === 'animals' ? this.animalPage(e)
+          : isRelicKind(e.kind) ? this.relicPage(e.kind, e.known)
+            : this.page(e.kind as HeldItemKind, t(`notebook.sections.${e.section}`), e.known);
+        return { ...page, sectionGlyph: SECTION_GLYPHS[e.section] };
       }),
       foot: t(touch ? 'notebook.keysTouch' : 'notebook.keys'),
       unknownName: t('notebook.unknownName'),
@@ -78,6 +84,7 @@ export class CampNotebook {
     return {
       kind, section: t('notebook.sections.animals'), known: e.known, partial: drawn && !e.known,
       icon: art, art, name: t(`${name}.name`), latin: t(`${name}.latin`), text: [t(`${name}.fact`)],
+      symbols: 'Olhar|Desenhar|Livro',
     };
   }
 
@@ -92,6 +99,7 @@ export class CampNotebook {
       kind, section: t('notebook.sections.relics'), known, name: t(`${key}.name`),
       icon: spriteDataUrl(this.host, texture, 0, 1), art: spriteDataUrl(this.host, texture, 0, 3),
       latin: t(`${key}.what`), text: [t(`${key}.text`)], notes: tWords(`${key}.notes`),
+      symbols: 'Terra rachada|Colher|Baú',
     };
   }
 

@@ -1,4 +1,5 @@
 import { HAND_FONT, INK, INK_RED, PAPER_SURFACE, SOFT_BLUR, paperTexture } from '@/game/runtime/uiStyle';
+import { showGlyphs, speechFor } from '@/game/dialogs/ValleySpeech';
 
 /**
  * O CADERNO DE CAMPO, ABERTO (pedido do autor, 2026-11-11; a lista mora em runtime/notebook). É o que o herói ESCREVE
@@ -14,6 +15,7 @@ export interface NotebookPage {
   kind: string;
   /** A seção, já no idioma: a lista põe um título a cada troca. */
   section: string;
+  sectionGlyph?: string;
   known: boolean;
   /** Um desenho de bicho pela metade: a arte é o desenho como está (não o vulto), mas sem nome nem nota. */
   partial?: boolean;
@@ -26,6 +28,7 @@ export interface NotebookPage {
   edibility?: { label: string; poison: boolean };
   text: string[];
   notes?: string[];
+  symbols?: string;
 }
 
 export interface NotebookView {
@@ -223,18 +226,25 @@ export class NotebookOverlay {
 
     const left = this.sheet('zh-book-left');
     const head = el('header', 'zh-book-head');
-    head.append(el('h2', 'zh-book-title', view.title), el('p', 'zh-book-count', view.count));
+    const title = el('h2', 'zh-book-title');
+    showGlyphs(title, 'Livro', view.title);
+    const count = el('p', 'zh-book-count', view.count.match(/\d+/gu)?.join(' / '));
+    count.setAttribute('aria-label', view.count);
+    head.append(title, count);
     const list = el('div', 'zh-book-list');
     let section = '';
     view.pages.forEach((page, i) => {
       if (page.section !== section) {
         section = page.section;
-        list.appendChild(el('h3', 'zh-book-section', section));
+        const heading = el('h3', 'zh-book-section');
+        showGlyphs(heading, page.sectionGlyph ?? 'Livro', section);
+        list.appendChild(heading);
       }
       list.appendChild(this.row(page, i));
     });
     // No dedo o rodapé é o jeito de fechar (fora do caderno sobra pouca tela num celular em pé).
-    const foot = touch ? el('button', 'zh-book-foot', view.foot) : el('p', 'zh-book-foot', view.foot);
+    const foot = touch ? el('button', 'zh-book-foot') : el('p', 'zh-book-foot');
+    showGlyphs(foot, 'Mover|Livro|Concluído', view.foot);
     if (foot instanceof HTMLButtonElement) {
       foot.type = 'button';
       foot.addEventListener('click', () => this.close());
@@ -246,7 +256,6 @@ export class NotebookOverlay {
     right.appendChild(this.detail);
     const shut = el('button', 'zh-book-close');
     shut.type = 'button';
-    shut.title = view.close;
     shut.setAttribute('aria-label', view.close);
     shut.appendChild(inkCross());
     shut.addEventListener('click', () => this.close());
@@ -279,7 +288,10 @@ export class NotebookOverlay {
     row.type = 'button';
     row.dataset.kind = page.kind;
     const name = page.known ? page.name : this.cb.view.unknownName;
-    row.append(img(page.icon, name), el('span', '', name));
+    const status = el('span', '');
+    showGlyphs(status, page.known ? 'Olhar' : 'Algo falta');
+    row.setAttribute('aria-label', name);
+    row.append(img(page.icon, ''), status);
     row.addEventListener('click', () => this.go(index));
     this.rows.push(row);
     return row;
@@ -310,21 +322,24 @@ export class NotebookOverlay {
     if (!page) return;
     const { unknownName, unknownText, partialText } = this.cb.view;
     const art = el('div', `zh-book-art${page.known || page.partial ? '' : ' zh-unknown'}`);
-    art.appendChild(img(page.art, page.known ? page.name : unknownName));
-    this.detail.append(art, el('h2', 'zh-book-name', page.known ? page.name : unknownName));
+    art.appendChild(img(page.art, page.known ? [page.name, page.latin].filter(Boolean).join('. ') : unknownName));
+    this.detail.append(art);
     if (!page.known) {
-      this.detail.appendChild(el('p', 'zh-book-text zh-faint', page.partial ? partialText : unknownText));
+      const unknown = el('p', 'zh-book-text zh-faint');
+      showGlyphs(unknown, page.partial ? 'Desenhar|Algo falta' : 'Olhar|Algo falta', page.partial ? partialText : unknownText);
+      this.detail.appendChild(unknown);
       return;
     }
-    if (page.latin) this.detail.appendChild(el('p', 'zh-book-latin', page.latin));
     if (page.edibility) {
-      this.detail.appendChild(el('p', `zh-book-edible${page.edibility.poison ? ' zh-poison' : ''}`, page.edibility.label));
+      const edible = el('p', `zh-book-edible${page.edibility.poison ? ' zh-poison' : ''}`);
+      showGlyphs(edible, page.edibility.poison ? 'Evitar|Comer' : 'Comer', page.edibility.label);
+      this.detail.appendChild(edible);
     }
-    for (const line of page.text) this.detail.appendChild(el('p', 'zh-book-text', line));
-    if (page.notes?.length) {
-      const notes = el('ul', 'zh-book-notes');
-      for (const note of page.notes) notes.appendChild(el('li', '', `~ ${note}`));
-      this.detail.appendChild(notes);
+    const description = [...page.text, ...(page.notes ?? [])].filter(Boolean).join(' ');
+    if (description) {
+      const symbols = el('p', 'zh-book-text');
+      showGlyphs(symbols, page.symbols ?? speechFor(`fungi.species.${page.kind}.curiosity`)?.[0] ?? 'Olhar|Usar', description);
+      this.detail.appendChild(symbols);
     }
   }
 

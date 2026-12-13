@@ -2,7 +2,7 @@ import type * as Engine from '@/game/engine';
 
 import type { DialogScript } from '@/game/dialogs/NpcDialogs';
 import type { HeldItemKind } from '@/game/entities/ItemPickup';
-import { tLines, type I18nLine } from '@/game/i18n/i18n';
+import { withDialogCount, tLines, type I18nLine } from '@/game/i18n/i18n';
 
 import type { CampfireObject } from '@/game/objects/CampfireObject';
 import type { Billboard3D } from '@/game/render3d/Billboard3D';
@@ -221,7 +221,7 @@ export class LumberQuest {
           say(step('block'), undefined, { block: [0] });
           return true;
         }
-        say(step('gather').map((line) => ({ ...line, text: line.text.replace('{n}', String(STICKS - this.save.laid)) })), () => {
+        say(step('gather').map((line) => withDialogCount(line, STICKS - this.save.laid)), () => {
           // Nada se perde: se o machado não está na mão nem no chão, ele tem outro.
           if (!this.host.owns('axe') && !this.host.onGround('axe')) this.giveAxe(at);
         }, { picture: [0] });

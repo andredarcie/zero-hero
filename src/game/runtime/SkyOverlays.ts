@@ -1,3 +1,4 @@
+import { showGlyphs } from '@/game/dialogs/ValleySpeech';
 import { t } from '@/game/i18n/i18n';
 import {
   ensureNoteStyle, fitNotePaper, paperClip, WRITE_MS_PER_CHAR, WRITE_START_MS,
@@ -467,14 +468,18 @@ const buildSkyNote = (target: SkyTarget, art: HTMLCanvasElement | undefined, roo
   };
   const name = document.createElement('h2');
   name.className = 'zh-note-name';
-  name.appendChild(ink(t(`sky.${target}.name`)));
+  const objectGlyph = target === 'moon' ? 'Lua cheia' : target === 'pleiades' ? 'Constelação' : 'Planeta';
+  const nameInk = ink(t(`sky.${target}.name`));
+  showGlyphs(nameInk, objectGlyph, t(`sky.${target}.name`));
+  name.appendChild(nameInk);
   const notes = document.createElement('ul');
   notes.className = 'zh-note-notes';
-  for (const key of ['seen', 'fact']) {
-    const li = document.createElement('li');
-    li.appendChild(ink(`~ ${t(`sky.${target}.${key}`)}`));
-    notes.appendChild(li);
-  }
+  const description = ['seen', 'fact'].map((key) => t(`sky.${target}.${key}`)).join(' ');
+  const note = document.createElement('li');
+  const noteInk = ink(description);
+  showGlyphs(noteInk, 'Telescópio|Olhar|' + objectGlyph + '|Concluído', description);
+  note.appendChild(noteInk);
+  notes.appendChild(note);
   sheet.append(photo, name, notes);
   paper.appendChild(sheet);
   wrap.appendChild(paper);

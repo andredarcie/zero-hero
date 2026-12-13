@@ -1,3 +1,4 @@
+import { showGlyphs } from '@/game/dialogs/ValleySpeech';
 import { t } from '@/game/i18n/i18n';
 import { BOOK_FONT, WOOD_PANEL } from '@/game/runtime/uiStyle';
 import { ZoomSlider } from '@/game/runtime/ZoomSlider';
@@ -52,7 +53,7 @@ export class ZoomSetup {
     ensureStyle();
     this.hint = document.createElement('div');
     this.hint.id = HINT_ID;
-    this.hint.textContent = t('hud.zoomHint');
+    showGlyphs(this.hint, 'Olhar|Juntar|Alternativa|Olhar', t('hud.zoomHint'));
     document.body.appendChild(this.hint);
     this.slider = new ZoomSlider({ onChange: () => cb.redraw(), onDone: () => cb.onDone() });
     window.addEventListener('keydown', this.onKeyDown, true);

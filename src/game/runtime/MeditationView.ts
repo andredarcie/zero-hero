@@ -1,9 +1,10 @@
 import * as Engine from '@/game/engine';
 
-import { FONT_FAMILY, SCENE_DEPTHS } from '@/game/constants';
+import { SCENE_DEPTHS } from '@/game/constants';
+import { glyphFrame, valleyGlyphTexture } from '@/game/dialogs/ValleySpeech';
 import { isReducedMotion } from '@/game/runtime/accessibility';
 import { THOUGHT_CATCH, type MeditationSession, type Thought, type ThoughtKind } from '@/game/runtime/meditation';
-import { KEY_BG, KEY_BORDER, KEY_GLYPH } from '@/game/runtime/uiStyle';
+import { KEY_BG, KEY_BORDER } from '@/game/runtime/uiStyle';
 import type { WorldCamera } from '@/game/runtime/WorldCamera';
 
 /**
@@ -15,7 +16,7 @@ import type { WorldCamera } from '@/game/runtime/WorldCamera';
  *     esquenta, do azul frio para o dourado, e os dois viram um anel só, mais grosso.
  *   · A MENTE LONGE: quando um pensamento alcança o herói, o guia quase some e o fôlego esmaece.
  *   · OS PENSAMENTOS: nuvenzinhas com uma coisa da vida do herói dentro, que chegam de cima e dos lados. Percebida, a
- *     nuvem ganha o nome dela numa plaquinha de tecla e se desfaz em pontinhos.
+ *     nuvem ganha o glifo dela antes de se desfazer em pontinhos.
  *   · A PROFUNDIDADE: pontinhos de luz que se juntam em volta dele, mais quanto mais fundo; na quietude, um halo largo
  *     e uma onda que sai dele de tempos em tempos.
  */
@@ -37,6 +38,9 @@ const R_MAX = 20;
 const CHEST = 0.42;
 /** Quantos pensamentos cabem na tela de uma vez (a regra nunca passa de dois vivos e um se desfazendo). */
 const POOL = 4;
+const THOUGHT_GLYPHS: Record<ThoughtKind, string> = {
+  memory: 'Livro', plan: 'Trilha', worry: 'Algo falta', want: 'Colher',
+};
 /** Na quietude, uma onda sai do herói a cada tantos segundos. */
 const QUIET_WAVE_S = 3.2;
 
@@ -137,7 +141,7 @@ const outlineOf = (frame: IconFrame): ReadonlyArray<readonly [number, number]> =
 export class MeditationView {
   private readonly g: Engine.GameObjects.Graphics;
   private readonly icons: Engine.GameObjects.Image[] = [];
-  private readonly labels: Engine.GameObjects.Text[] = [];
+  private readonly labels: Engine.GameObjects.Image[] = [];
   private readonly root: Engine.GameObjects.Container;
   /** A cor e o alfa do pincel agora (-1: nenhum neste quadro). */
   private styleColor = -1;
@@ -146,17 +150,13 @@ export class MeditationView {
   public constructor(
     scene: Engine.Scene,
     private readonly iconFor: (thought: Thought) => ThoughtIcon,
-    private readonly labelFor: (kind: ThoughtKind) => string,
   ) {
     this.g = scene.add.graphics();
     const first = iconFor({ id: 0, kind: 'memory', pick: 0, angle: 0, dist: 0, state: 'drifting', age: 0 });
     for (let i = 0; i < POOL; i += 1) {
       // Presa pelo canto: a coisa começa num pixel inteiro do mundo (pelo meio, a de largura ímpar ficava meio pixel fora).
       this.icons.push(scene.add.image(0, 0, first.texture, first.frame).setOrigin(0, 0).setVisible(false));
-      this.labels.push(scene.add.text(0, 0, '', { fontFamily: FONT_FAMILY, color: KEY_GLYPH })
-        .setOrigin(0.5, 0.5)
-        .setResolution(Math.max(1, Math.ceil(window.devicePixelRatio || 1)))
-        .setVisible(false));
+      this.labels.push(scene.add.image(0, 0, valleyGlyphTexture).setVisible(false));
     }
     this.root = scene.add.container(0, 0, [this.g, ...this.icons, ...this.labels]).setDepth(SCENE_DEPTHS.player + 1);
   }
@@ -288,20 +288,23 @@ export class MeditationView {
         .setPosition(Math.round(left * px), Math.round(top * px))
         .setAlpha(1)
         .setVisible(fade > 0.5);
-      if (thought.state === 'noticed') this.drawLabel(i, this.labelFor(thought.kind), cx * px, (cy - CLOUD_TOP - 5) * px, textPx, fade);
+      if (thought.state === 'noticed') {
+        const label = this.labels[i].setTexture(valleyGlyphTexture, glyphFrame(THOUGHT_GLYPHS[thought.kind]));
+        this.drawLabel(label, { x: cx * px, y: (cy - CLOUD_TOP - 7) * px }, { pixel: textPx, alpha: fade });
+      }
     });
   }
 
-  /** O nome do pensamento, numa plaquinha de tecla (o pixel do mundo) logo acima da nuvem. */
-  private drawLabel(i: number, text: string, x: number, y: number, textPx: number, alpha: number): void {
-    const label = this.labels[i].setText(text).setFontSize(8 * textPx).setPosition(Math.round(x), Math.round(y)).setAlpha(alpha).setVisible(true);
-    const w = label.width + 8 * textPx;
-    const h = label.height + 4 * textPx;
-    const g = this.g;
+  private drawLabel(label: Engine.GameObjects.Image, at: { x: number; y: number }, style: { pixel: number; alpha: number }): void {
+    const { x, y } = at;
+    const { pixel, alpha } = style;
+    const size = 20 * pixel;
+    label.setDisplaySize(size, size).setPosition(Math.round(x), Math.round(y)).setAlpha(alpha).setVisible(true);
+    const w = size + 2 * pixel;
     this.style(color(KEY_BORDER), alpha);
-    g.fillRect(Math.round(x - w / 2), Math.round(y - h / 2), Math.round(w), Math.round(h));
+    this.g.fillRect(Math.round(x - w / 2), Math.round(y - w / 2), w, w);
     this.style(color(KEY_BG), alpha);
-    g.fillRect(Math.round(x - w / 2 + textPx), Math.round(y - h / 2 + textPx), Math.round(w - 2 * textPx), Math.round(h - 2 * textPx));
+    this.g.fillRect(Math.round(x - size / 2), Math.round(y - size / 2), size, size);
   }
 
   /** Troca a cor do pincel só quando ela muda (ver `render`: cada troca é uma cor CSS lida pelo navegador). */

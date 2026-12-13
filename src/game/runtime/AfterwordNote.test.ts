@@ -20,10 +20,11 @@ describe('AfterwordNote', () => {
     clock = 0;
   });
 
-  it('mostra o texto num papel', () => {
+  it('mostra os símbolos de conclusão e exploração num papel', () => {
     const note = new AfterwordNote('A aventura principal acabou.', vi.fn(), now);
     expect(document.body.contains(note.element)).toBe(true);
-    expect(note.element.textContent).toContain('A aventura principal acabou.');
+    expect(Array.from(note.element.querySelectorAll<HTMLElement>('[data-glyph]'), (el) => el.dataset.glyph))
+      .toEqual(['Concluído', 'Alternativa', 'Ir', 'Trilha']);
   });
 
   it('a tecla do respiro não fecha; depois dele, fecha uma vez só', () => {

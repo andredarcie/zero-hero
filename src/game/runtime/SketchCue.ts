@@ -1,3 +1,4 @@
+import { showGlyphs } from '@/game/dialogs/ValleySpeech';
 import { KEY_BG, KEY_BORDER, KEY_GLYPH, PIXEL_FONT, pixelFrame } from '@/game/runtime/uiStyle';
 
 /**
@@ -72,7 +73,7 @@ export class SketchCue {
     icon.className = 'zh-cue-icon';
     icon.innerHTML = iconSvg();
     const text = document.createElement('span');
-    text.textContent = label;
+    showGlyphs(text, 'Desenhar', label);
     const key = document.createElement('span');
     key.className = 'zh-cue-key';
     key.textContent = keyLetter;

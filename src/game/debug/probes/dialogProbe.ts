@@ -26,18 +26,21 @@ export const npcProbe = (s: GameScene) => ({
 
 export const dialogProbe = (s: GameScene) => ({
   open: (): boolean => s.dialog.dialogOpen,
-  /** A caixa aberta: a linha em que está, o texto dela, se ainda está escrevendo e quantas letras já apareceram. */
+  /** A fala aberta, os símbolos revelados e a voz. */
   box: () => {
     const o = s.dialog.dialogOverlay;
     if (!o) return null;
     const writer = o['writer'];
-    const letters = writer['letters'].filter((l): l is HTMLSpanElement => Boolean(l));
+    const glyphs = writer['glyphs'];
     return {
       line: writer['lineIndex'],
-      text: writer['currentText'],
+      text: writer['current']?.text ?? '',
+      glyphs: glyphs.map((glyph) => glyph.dataset.glyph),
       typing: o.isTyping,
-      shown: letters.filter((l) => l.classList.contains('zh-on')).length,
-      total: letters.length,
+      shown: o.visibleGlyphs.length,
+      total: glyphs.length,
+      voiced: writer.voicedGlyphs,
+      pitch: writer.lastPitch ?? null,
     };
   },
   /** Todas as falas do roteiro aberto. */

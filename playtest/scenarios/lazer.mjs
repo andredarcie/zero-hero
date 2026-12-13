@@ -30,6 +30,8 @@ export default {
     await sleep(700);
     const book = await camp(() => window.gameDebug.camp.notebook());
     assert('1 · Caderno: o Z abre, com uma página por coisa do vale e por bicho', book.open && book.pages.length >= 36, JSON.stringify({ open: book.open, pages: book.pages.length }));
+    const bookText = await page.locator('.zh-book').innerText();
+    assert('1 · Caderno: a página usa símbolos e a contagem, sem palavras visíveis', !/\p{L}/u.test(bookText), bookText);
     await page.keyboard.press('ArrowDown');
     await sleep(200);
     const turned = await camp(() => window.gameDebug.camp.notebook().at);
@@ -80,7 +82,8 @@ export default {
     assert('3 · Pedra: o X desiste de jogar', !(await camp(() => window.gameDebug.camp.skip().aiming)), '');
 
     // ── 4. A MEDITAÇÃO: senta, respira junto do guia, percebe um pensamento, levanta com a nota do caderno. ──────
-    await go(44, 40, 0, -1);
+    const meditationApproach = { x: 44, y: 40 };
+    await go(meditationApproach.x, meditationApproach.y, 0, -1);
     log(`  balão diante da pedra: ${JSON.stringify(await prompt())}`);
     await page.keyboard.press('z');
     await page.waitForFunction(() => window.gameDebug.camp.meditation() !== null, null, { timeout: 5000 }).catch(() => {});
@@ -97,7 +100,10 @@ export default {
       if (m.inhaling !== seen) { seen = m.inhaling; seenAt = Date.now(); }
       const want = Date.now() - seenAt > 250 ? seen : down;
       if (want !== down) { if (want) await page.keyboard.down('z'); else await page.keyboard.up('z'); down = want; }
-      if (m.thoughts.some((t) => t.endsWith(':caught'))) await page.keyboard.press('x');
+      if (m.thoughts.some((t) => t.endsWith(':caught'))) {
+        await page.keyboard.press('x');
+        await shot('04-pensamento', { note: 'O símbolo que identifica o pensamento percebido' });
+      }
       if (m.returns >= 1 && m.breaths >= 2) break;
       await sleep(30);
     }
@@ -116,10 +122,10 @@ export default {
     // De pé em cima da pedra, o save volta da FRENTE dela: o tile da pedra é sólido, e o Continue o punha dentro dela
     // (RunSave.respawnTile).
     const respawn = await page.evaluate(() => JSON.parse(localStorage.getItem('zh.cozy.v1') ?? '{}').respawn ?? null);
-    assert('4 · Meditação: de pé na pedra, o save volta da frente dela, e não de dentro da pedra', respawn?.worldX === 30 && respawn?.worldY === 21, JSON.stringify(respawn));
+    assert('4 · Meditação: de pé na pedra, o save volta da frente dela, e não de dentro da pedra', respawn?.worldX === meditationApproach.x && respawn?.worldY === meditationApproach.y, JSON.stringify(respawn));
 
     // ── 5. DOIS DEDOS: um segura o fôlego, outro sai da tela (o polegar que tocou o B), e o fôlego não cai. ──────
-    await go(44, 40, 0, -1);
+    await go(meditationApproach.x, meditationApproach.y, 0, -1);
     await page.keyboard.press('z');
     await page.waitForFunction(() => window.gameDebug.camp.meditation() !== null, null, { timeout: 5000 }).catch(() => {});
     await page.mouse.move(640, 500);

@@ -339,7 +339,7 @@ describe('conversar', () => {
     booted.tick(5);
     expect(state().dialogOpen).toBe(true);
     expect(document.querySelector('.zh-dlg-panel')).not.toBeNull();
-    expect(document.querySelector('.zh-dlg-name')?.textContent?.length).toBeGreaterThan(0);
+    expect(document.querySelector<HTMLImageElement>('.zh-dlg-portrait')?.alt.length).toBeGreaterThan(0);
     let presses = 0;
     await booted.until(() => {
       if (state().dialogOpen) { press(KEY.Z); presses++; }
@@ -349,19 +349,15 @@ describe('conversar', () => {
     expect(presses).toBeGreaterThan(1);
   }, 60_000);
 
-  it('a caixa desenha a estrofe como poema: um verso por linha, e na quadra o 2º e o 4º recuados', async () => {
+  it('a caixa revela um símbolo de cada vez e permite completar a fala com Z', async () => {
     expect(window.gameDebug!.openDialog('blackCat')).toBe(true);
     booted.tick(5);
-    // A datilografia termina (o Z pula para o fim da estrofe).
-    await booted.until(() => {
-      if (state().dialogOpen && document.querySelector('.zh-dlg-next')?.getAttribute('style')?.includes('none')) press(KEY.Z);
-      return document.querySelectorAll('.zh-verse').length > 0;
-    }, 3000);
-    const verses = [...document.querySelectorAll<HTMLElement>('.zh-stanza .zh-verse')];
-    expect([2, 4]).toContain(verses.length);
-    expect(document.querySelectorAll('.zh-dlg-body br').length).toBe(0);
-    const indented = verses.map((v) => v.classList.contains('zh-rhyme'));
-    expect(indented).toEqual(verses.length === 4 ? [false, true, false, true] : [false, false]);
+    const visible = () => document.querySelectorAll('.zh-dlg-body .zh-valley-glyph.zh-on').length;
+    await booted.until(() => visible() >= 1, 100);
+    expect(visible()).toBe(1);
+    expect(document.querySelector('.zh-dlg-body')?.textContent).toBe('');
+    press(KEY.Z);
+    expect(visible()).toBe(document.querySelectorAll('.zh-dlg-body .zh-valley-glyph').length);
     window.gameDebug!.closeDialog();
     booted.tick(5);
   }, 60_000);

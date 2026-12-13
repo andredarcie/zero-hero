@@ -1,3 +1,4 @@
+import { showGlyphs } from '@/game/dialogs/ValleySpeech';
 import { t } from '@/game/i18n/i18n';
 import {
   BOOK_FONT, HAND_FONT, INK, PAPER_SURFACE, SOFT_BLUR, WOOD_PANEL, WOOD_TITLE, paperTexture,
@@ -244,6 +245,7 @@ export interface OrderCatalogView {
    * faria o forno prometer montagem, e "construir" e a palavra errada para reducao de oxido.
    */
   title: string;
+  titleGlyph?: 'Bancada' | 'Forno';
   /** O rodape de teclas, e o do dedo. Mesma razao do titulo: o verbo e da maquina. */
   foot: string;
   footTouch: string;
@@ -287,7 +289,8 @@ export class ToolboxOrderOverlay {
     panel.appendChild(title);
 
     const view = this.cb.read();
-    title.textContent = view.title;
+    title.style.setProperty('--glyph-size', '1.25em');
+    showGlyphs(title, view.titleGlyph ?? 'Bancada', view.title);
     // UMA GRADE SÓ, na ordem da ESCADA (ver catalogSteps) — e a carta nova é sempre a última.
     //
     // Ela era agrupada por família, com um cabeçalho "FERRAMENTAS" e outro "MÁQUINAS". Isso fazia
@@ -306,9 +309,7 @@ export class ToolboxOrderOverlay {
 
     const foot = document.createElement('p');
     foot.className = 'zh-order-foot';
-    // O rodape tambem e da estacao: "Z constroi" numa tela de fundicao seria a mesma mentira que o
-    // titulo fixo era. Ele nao le `t()` aqui por isso — quem sabe qual maquina abriu e a cena.
-    foot.textContent = touch ? view.footTouch : view.foot;
+    showGlyphs(foot, 'Mover|Juntar|Criar|Concluído', touch ? view.footTouch : view.foot);
     panel.appendChild(foot);
 
     this.root.appendChild(panel);
@@ -392,8 +393,11 @@ export class ToolboxOrderOverlay {
       // o unico fato que ele podia agir AGORA. Poder construir e um fato sobre a mochila, e nao
       // sobre familiaridade.
       card.classList.toggle('zh-ready', entry.ready);
-      const name = card.querySelector('.zh-order-name');
-      if (name) name.textContent = entry.known ? entry.label : t('toolbox.unknown');
+      const name = card.querySelector<HTMLElement>('.zh-order-name');
+      if (name) {
+        name.style.setProperty('--glyph-size', '1.2em');
+        showGlyphs(name, entry.known && entry.ready ? 'Criar' : 'Algo falta', entry.known ? entry.label : t('toolbox.unknown'));
+      }
       entry.needs.forEach((need, n) => {
         const slot = card.querySelectorAll('.zh-order-need')[n];
         if (!slot) return;

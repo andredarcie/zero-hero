@@ -2,7 +2,7 @@ import type * as Engine from '@/game/engine';
 
 import { getJukebox } from '@/game/audio/Jukebox';
 import { getSoundManager } from '@/game/audio/SoundManager';
-import { getLang, setLang, t, type Lang } from '@/game/i18n/i18n';
+import { t } from '@/game/i18n/i18n';
 import { getTextScale, isBindableKey, isCalmGames, isInstantText, isReducedMotion, setCalmGames, setInstantText, setKeyCapture, setReducedMotion, setTextScale, TEXT_SCALES } from '@/game/runtime/accessibility';
 import { hasPadRumble, padConnected, setPadRumble } from '@/game/runtime/gamepad';
 import {
@@ -204,13 +204,6 @@ const setFullscreen = (on: boolean): void => {
   else if (document.fullscreenElement) void document.exitFullscreen();
 };
 
-// Os nomes de idioma ficam na língua deles: é por eles que quem não lê a atual acha a saída.
-// Trocar recarrega a página (ver i18n.ts); a aventura já está salva a cada evento que muda o mundo.
-const LANGUAGES: { lang: Lang; name: string }[] = [
-  { lang: 'pt-br', name: 'Português' },
-  { lang: 'en', name: 'English' },
-];
-
 /** TODAS as opções do jogo. Só aparece o que este aparelho pode mudar. */
 const optionSections = (cb: PauseMenuCallbacks): OptionSection[] => {
   const sound = getSoundManager();
@@ -313,18 +306,6 @@ const optionSections = (cb: PauseMenuCallbacks): OptionSection[] => {
     sections.push({ title: 'pause.sectionTouch', options: touch });
   }
 
-  sections.push({
-    title: 'pause.sectionGame',
-    options: [{
-      kind: 'choice',
-      label: 'pause.language',
-      values: LANGUAGES.map(({ lang, name }) => ({
-        text: () => name,
-        apply: () => setLang(lang),
-        active: () => getLang() === lang,
-      })),
-    }],
-  });
   return sections;
 };
 

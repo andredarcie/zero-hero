@@ -70,11 +70,10 @@ describe('CampHome', () => {
   });
 
   it('o relógio de sol marca a meia hora mais perto, e de noite não marca nada', () => {
-    expect(sundialReading(0.5, false)).toBe('12h');
-    expect(sundialReading(15.5 / 24, false)).toBe('15h30');
-    expect(sundialReading(15.5 / 24, true)).toBe('3:30 pm');
-    expect(sundialReading(9 / 24, true)).toBe('9 am');
-    expect(sundialReading(2 / 24, false)).toBeNull();
+    expect(sundialReading(0.5)).toBe('12:00');
+    expect(sundialReading(15.5 / 24)).toBe('15:30');
+    expect(sundialReading(9 / 24)).toBe('09:00');
+    expect(sundialReading(2 / 24)).toBeNull();
   });
 
   it('cada peça posta tem o seu gesto, e o enfeite que só enfeita não pede nada à mão', () => {

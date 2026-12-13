@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { t, tLines } from '@/game/i18n/i18n';
+import { tLines } from '@/game/i18n/i18n';
 import { CREDITS_SCROLL_MS, CreditsRoll } from './CreditsRoll';
-import { ENDING_SCREEN, splitEpigraph } from './endingScreen';
+import { ENDING_SCREEN } from './endingScreen';
 
 // OS CRÉDITOS, assistidos: o escuro, a frase das pequenas coisas (o resto apagando, elas sozinhas, elas apagando), o
 // "The End", os nomes subindo, e `onDone` — sozinho no fim, ou por uma tecla depois que os nomes começam a subir
@@ -16,7 +16,7 @@ const key = (): void => {
 const epigraphOf = (roll: CreditsRoll): HTMLElement => roll.element.querySelector<HTMLElement>('.zh-credits-epigraph')!;
 const endOf = (roll: CreditsRoll): HTMLElement => roll.element.querySelector<HTMLElement>('.zh-credits-end')!;
 const spans = (roll: CreditsRoll, strong: boolean): HTMLElement[] =>
-  Array.from(epigraphOf(roll).querySelectorAll<HTMLElement>(strong ? 'span[data-strong]' : 'span:not([data-strong])'));
+  Array.from(epigraphOf(roll).querySelectorAll<HTMLElement>(strong ? '[data-glyph][data-strong]' : '[data-glyph]:not([data-strong])'));
 
 describe('CreditsRoll', () => {
   beforeEach(() => {
@@ -30,8 +30,7 @@ describe('CreditsRoll', () => {
   it('a frase aparece, o resto apaga e só as pequenas coisas ficam, e então o "Fim"', () => {
     const roll = new CreditsRoll(vi.fn());
     const strong = spans(roll, true);
-    expect(strong.map((s) => s.textContent)).toEqual(splitEpigraph(t('ending.epigraph')).filter((p) => p.strong).map((p) => p.text));
-    expect(strong[0].style.fontWeight).toBe('700');
+    expect(strong.map((s) => s.dataset.glyph)).toEqual(['Criar']);
     // Escuro: nada escrito ainda.
     vi.advanceTimersByTime(S.phraseIn - 10);
     expect(epigraphOf(roll).style.opacity).toBe('0');
@@ -49,7 +48,7 @@ describe('CreditsRoll', () => {
     expect(epigraphOf(roll).style.opacity).toBe('0');
     expect(endOf(roll).style.opacity).toBe('0');
     vi.advanceTimersByTime(S.theEnd - S.smallOut);
-    expect(endOf(roll).textContent).toBe(t('ending.theEnd'));
+    expect(endOf(roll).querySelector('[data-glyph="Concluído"]')).not.toBeNull();
     expect(endOf(roll).style.opacity).toBe('1');
   });
 
@@ -62,9 +61,11 @@ describe('CreditsRoll', () => {
 
   it('os créditos têm a seção de quem testou e validou o jogo, com os cinco nomes', () => {
     const roll = new CreditsRoll(vi.fn());
-    const text = roll.element.querySelector('.zh-credits-roll')!.textContent ?? '';
+    const credits = roll.element.querySelector('.zh-credits-roll')!;
+    expect(credits.textContent).toBe('');
+    const credited = [...credits.children].map((line) => line.getAttribute('aria-label'));
     for (const name of ['Adriel Carvalho', 'Eric Góes', 'Geovani Darcie', 'Diego Penha', 'Rodrigo Alister']) {
-      expect(text).toContain(name);
+      expect(credited).toContain(name);
     }
     const lines = tLines('ending.credits').map((l) => l.text);
     expect(lines.indexOf('Adriel Carvalho')).toBeGreaterThan(lines.findIndex((l) => /validado|playtested/u.test(l)));

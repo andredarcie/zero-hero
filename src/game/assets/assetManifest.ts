@@ -1,6 +1,7 @@
 import type * as Engine from '@/game/engine';
 
 import { ASSET_KEYS, TILESET_FRAME_SIZE } from '@/game/constants';
+import { valleyGlyphPath, valleyGlyphTexture } from '@/game/dialogs/ValleySpeech';
 
 type SpritesheetAsset = {
   key: string;
@@ -17,6 +18,7 @@ type ImageAsset = {
 const resolveAssetUrl = (path: string): string => `${import.meta.env.BASE_URL}${path.replace(/^\/+/u, '')}`;
 
 const SHARED_SPRITESHEETS: readonly SpritesheetAsset[] = [
+  { key: valleyGlyphTexture, path: valleyGlyphPath, frameWidth: 32, frameHeight: 32 },
   {
     key: ASSET_KEYS.hero,
     path: '/assets/characters/player/hero.png',

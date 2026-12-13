@@ -3,7 +3,7 @@
 
 import { getSoundManager } from '@/game/audio/SoundManager';
 import { ASSET_KEYS } from '@/game/constants';
-import { t, tLines, type I18nLine } from '@/game/i18n/i18n';
+import { symbolLine, tLines, type I18nLine } from '@/game/i18n/i18n';
 import { isLastQuest } from '@/game/runtime/QuestLog';
 import type { Billboard3D } from '@/game/render3d/Billboard3D';
 import { woodSprite } from '@/game/render3d/woodTextures';
@@ -257,8 +257,8 @@ export class LumberWork {
     this.host.fire = fire;
     const base = { ...this.host.dialogBase(), calm: true };
     const open: I18nLine[] = [
-      { speaker: 'npc', text: t(`npc.businessManNight.split.${this.host.save.clean >= CLEAN_FOR_PRAISE ? 'clean' : 'rough'}`) },
-      { speaker: 'npc', text: t(`npc.businessManNight.fire.${attempts === 0 ? 'first' : 'worked'}`) },
+      symbolLine(`npc.businessManNight.split.${this.host.save.clean >= CLEAN_FOR_PRAISE ? 'clean' : 'rough'}`),
+      symbolLine(`npc.businessManNight.fire.${attempts === 0 ? 'first' : 'worked'}`),
     ];
     this.host.host.playNight({
       fire,

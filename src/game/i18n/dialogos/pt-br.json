@@ -563,5 +563,26 @@
         ]
       }
     }
+  },
+  "_simbolos": {
+    "death": {
+      "visit": [
+        "Pode continuar deitado. / Só vim conversar com você. / Volto ao acampamento nas próximas duas noites.",
+        "Na terceira noite, trago um presente. / Vou deixá-lo no seu acampamento."
+      ],
+      "visit2": [
+        "O camelo segue pela trilha carregando o peso que puseram em suas costas.",
+        "O camelo se torna leão. / O leão quebra o portão que bloqueia o caminho.",
+        "Imagine que todos os seus dias e noites se repetissem, sempre iguais. / Você viveria sua vida inteira outra vez?",
+        "Você diria não ou sim? / Pense nisso enquanto descansa."
+      ],
+      "visit3": [
+        "Esta é a terceira e última noite. / O leão se torna criança.",
+        "A criança planta uma semente e faz nascer uma flor. / Agora ela cria o próprio caminho.",
+        "Ame sua vida inteira, com todos os dias e noites como são, mesmo se tudo se repetir.",
+        "O presente que prometi é a minha foice. / Use a foice para cortar o mato. / Assim você abre espaço para o acampamento crescer.",
+        "Você pode criar sua própria estrela. / Durma bem. / Adeus."
+      ]
+    }
   }
 }

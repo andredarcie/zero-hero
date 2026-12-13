@@ -2,7 +2,7 @@
 
 import { NPC_VISUALS } from '@/game/constants';
 import { isNightTime, setTimeOfDay } from '@/game/runtime/timeOfDay';
-import { t, tLines } from '@/game/i18n/i18n';
+import { tLines } from '@/game/i18n/i18n';
 import { INTRO_SKIP_CODES, INTRO_SKIP_WINDOW_MS, IntroSkipGate } from '@/game/runtime/introSkip';
 import { isTouchDevice } from '@/game/runtime/PauseMenu';
 import { ControlsHint } from '@/game/runtime/ActionButtons';
@@ -132,7 +132,7 @@ export class Intro {
       if (verdict === 'hint') {
         this.host.actions.controlsHint?.destroy();
         const touch = isTouchDevice();
-        this.host.actions.controlsHint = new ControlsHint(t(touch ? 'controls.skipIntroTouch' : 'controls.skipIntro'), INTRO_SKIP_WINDOW_MS, touch);
+        this.host.actions.controlsHint = new ControlsHint(touch ? 'controls.skipIntroTouch' : 'controls.skipIntro', INTRO_SKIP_WINDOW_MS, touch);
       } else if (verdict === 'skip') {
         this.skipIntro();
       }

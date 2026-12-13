@@ -122,7 +122,7 @@ export class Meditation {
     this.host.actions.actionButtons?.setVisible(false);
     this.host.pause.pauseTouchButton?.setVisible(false);
     this.session = new MeditationSession();
-    this.view = new MeditationView(this.host, (thought) => this.iconFor(thought), (kind) => t(`meditation.labels.${kind}`));
+    this.view = new MeditationView(this.host, (thought) => this.iconFor(thought));
     this.overlay = new MeditationOverlay({
       onNotice: () => this.notice(),
       onLeave: () => this.leave(),

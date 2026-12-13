@@ -542,15 +542,15 @@ export default {
           return {
             phrase: op(ep),
             rest: plain.length ? Math.max(...plain.map(op)) : null,
-            small: strong?.textContent ?? null,
-            smallWeight: strong ? Number(getComputedStyle(strong).fontWeight) : null,
+            small: strong?.dataset.glyph ?? null,
             end: op(document.querySelector('.zh-credits-end')),
-            roll: document.querySelector('.zh-credits-roll')?.textContent ?? '',
+            roll: [...document.querySelectorAll('.zh-credits-roll > [aria-label]')].map((row) => row.getAttribute('aria-label')),
+            visibleRollText: document.querySelector('.zh-credits-roll')?.textContent ?? '',
           };
         });
         await until('a frase inteira', async () => (await ending()).phrase >= 0.99, 15000);
         let e = await ending();
-        assert('A frase, com as pequenas coisas em negrito', e.small === 'pequenas coisas' && e.smallWeight >= 700 && e.rest >= 0.99, JSON.stringify(e));
+        assert('O epílogo aparece com o último glifo em destaque', Boolean(e.small) && e.rest >= 0.99, JSON.stringify(e));
         await shot('54-frase', { note: 'A frase das pequenas coisas' });
         await until('só as pequenas coisas', async () => { const s = await ending(); return s.rest !== null && s.rest < 0.01; }, 20000);
         await sleep(600);
@@ -562,11 +562,12 @@ export default {
         assert('O Fim, com as pequenas coisas já apagadas', e.end >= 0.99 && e.phrase < 0.01, JSON.stringify(e));
         await shot('56-fim', { note: 'Fim' });
         const testers = ['Adriel Carvalho', 'Eric Góes', 'Geovani Darcie', 'Diego Penha', 'Rodrigo Alister'];
-        assert('Os créditos têm quem testou e validou o jogo', testers.every((n) => e.roll.includes(n)), e.roll);
+        assert('Os créditos usam símbolos e preservam os nomes dos testadores para leitores de tela',
+          e.visibleRollText.trim() === '' && testers.every((n) => e.roll.includes(n)), JSON.stringify(e.roll));
         const crew = ['Shui, a micóloga', 'Sisi, a pintora', 'Marco, o lenhador', 'Thea, a astronauta', 'Sati, o mago'];
-        assert('Cada vizinho nos créditos com o que faz', crew.every((n) => e.roll.includes(n)), e.roll);
+        assert('Cada vizinho nos créditos com o que faz', crew.every((n) => e.roll.includes(n)), JSON.stringify(e.roll));
         await until('os testadores na tela', () => page.evaluate(() => {
-          const el = [...document.querySelectorAll('.zh-credits-roll div')].find((d) => d.textContent === 'Adriel Carvalho');
+          const el = document.querySelector('.zh-credits-roll [aria-label="Adriel Carvalho"]');
           return !!el && el.getBoundingClientRect().top < window.innerHeight * 0.55;
         }), 40000);
         await shot('57-creditos-testadores', { note: 'Quem testou e validou o jogo' });

@@ -10879,3 +10879,29 @@ HALO DO HERÓI E ALTURA DA BRUMA (2026-11-26)
 BRUMA DISTANTE COM A CÂMERA EM MOVIMENTO (2026-11-26)
 - O ar iluminado amostrava as sombras ao longo do raio da câmera, e a grade dos mipmaps dessas sombras mudava de fase com a câmera. O passe agora integra a bruma a partir do ponto visível, numa direção fixa do mundo, e alinha a máscara à grade do mip mais largo. O raio real ainda determina a oclusão dos halos de fogo.
 - No navegador, com hora e tempo congelados, 72 pontos distantes ficaram estáveis com a câmera parada. Na geada ao amanhecer, um tile de deslocamento lateral mudava a luminância média absoluta em 0,0293 sobre 0,0731. Depois, mudou 0,0065 sobre 0,0659. Na mata, a variação lateral caiu de 0,0051 para 0,0007. A checagem foi incorporada ao cenário `neblina`, que passou em `playtest/results/run-2026-11-27T00-33-00/report.md`. Build, lint e 691 testes passaram.
+
+- A fala do vale substitui as falas, avisos e dicas narrativas por sequências de símbolos. O balão compacto compartilha sua medida com a câmera, e cada glifo aciona uma sílaba da voz do personagem. O caderno conserva os símbolos e pode recuperar as falas conhecidas de saves anteriores.
+A tela inicial e o menu de pausa conservam os rótulos. No jogo, as fichas, os cadernos, os créditos e a meditação usam símbolos. Os controles físicos, as quantidades e o conteúdo digitado na placa mantêm suas representações originais.
+
+- A primeira fala da Shui agora mostra um fungo em três quadros animados. O balão deixa ver a superfície, os fios sob a terra e os cogumelos conectados. A animação tem voz por quadro, pode ser adiantada e preserva a descrição acessível.
+
+- A segunda cena animada da Shui aparece ao entregar o quarto cogumelo. A água cai de dia e à noite até abrir um sulco na pedra. O teste em janela aberta confirmou os quadros, a descrição acessível e o aviso que vem depois.
+
+- As três visitas da Morte usam 11 cenas animadas. Os glifos do camelo, do leão e da criança foram adicionados à folha do vale. A prova em janela aberta cobre a ordem das cenas, a opção de adiantar o verso e a entrega da foice no fim da terceira noite.
+
+- As falas da Morte ganharam quadros maiores, ritmo mais lento e transições que explicam as ações. O sol e a lua percorrem órbitas visíveis, a foice corta os tufos na ordem em que passa e o sono usa o glifo do colchão.
+
+- A transformação do camelo em leão foi redesenhada em 48 fotogramas. A cena mantém o mesmo enquadramento enquanto o personagem anda, muda de forma, avança e derruba o portão. O quadro final continua visível até o jogador avançar.
+
+- A conversa de abertura de Sati agora tem seis desenhos animados de 48 fotogramas. Os quadros mostram o fim da guerra, a espada deixada na estrada, a ajuda que abre o jardim, a barraca a leste do lago, a respiração e o uso dos controles.
+
+- Os diálogos voltaram ao balão compacto, com símbolos revelados um de cada vez e as sílabas dos personagens. As minicenas foram retiradas do jogo.
+
+- Revisão dos balões do vale. A rota do mago distingue deslocamento e descanso, as tarefas da Shui, Sisi, Marco e Thea aproximam ferramentas das ações, e a Morte usa transições explícitas entre camelo, leão e criança. Os 696 testes passaram. Os cenários de diálogo e das três noites passaram no relatório `run-2026-12-13T17-13-16`. A abertura passou em `run-2026-12-13T17-15-05`, após a primeira execução ser interrompida pela guarda de memória.
+
+- Redesenhei 12 símbolos e apliquei uma grade mais legível às quantidades de 1 a 8. O novo atlas preserva outros 127 símbolos pixel a pixel. `node scripts/revisar-simbolos.mjs` reproduz o atlas e a prancha completa com antes e depois. O typecheck, os cinco testes de símbolos e o cenário de diálogo em `run-2026-12-13T17-27-10` passaram.
+
+- Separei 16 falas com mais de um assunto em balões independentes e registrei a regra no `AGENTS.md`. O caderno também mostra as partes separadas. O typecheck e 11 testes direcionados passaram, além dos cenários de diálogo, abertura e visitas da Morte em `run-2026-12-13T17-33-18`.
+
+- Reescrevi as três visitas da Morte em 23 balões curtos. Acrescentei cinco pictogramas e separei as metamorfoses, a pergunta sobre repetir a vida e a entrega e o uso da foice.
+- Validação da Morte: typecheck e 699 testes passaram. O teste visual confirmou 5, 7 e 11 balões nas visitas, uma só foice ao fim da terceira noite e nenhuma visita na quarta (run-2026-12-13T20-09-34).

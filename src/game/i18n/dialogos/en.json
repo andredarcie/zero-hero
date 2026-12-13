@@ -560,5 +560,26 @@
         ]
       }
     }
+  },
+  "_simbolos": {
+    "death": {
+      "visit": [
+        "You can stay in bed. / I only came to talk to you. / I'll return to camp on the next two nights.",
+        "On the third night I'll bring a gift. / I'll leave it at your camp."
+      ],
+      "visit2": [
+        "The camel follows the trail carrying the load others put on its back.",
+        "The camel becomes a lion. / The lion breaks down the gate that blocks the trail.",
+        "Imagine all your days and nights repeating, always the same. / Would you live your whole life again?",
+        "Would you say no or yes? / Think about it while you rest."
+      ],
+      "visit3": [
+        "This is the third and final night. / The lion becomes a child.",
+        "The child plants a seed and grows a flower. / Now the child makes a path of their own.",
+        "Love your whole life, with every day and night as they are, even if it all repeats.",
+        "The gift I promised is my scythe. / Use the scythe to cut the tall grass. / That makes room for your camp to grow.",
+        "You can make a star of your own. / Sleep well. / Goodbye."
+      ]
+    }
   }
 }

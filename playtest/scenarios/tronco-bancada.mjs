@@ -83,10 +83,11 @@ export default {
     assert('O tronco já posto não aparece nas cartas (a escada oferece a próxima)', !before.cards.includes('log') && before.cards.includes('sign'), JSON.stringify(before));
     await shot('02-tronco-fora-da-lista', { note: 'O tronco está no acampamento: a carta dele não está na tábua' });
     await clickTile(...LOG);
-    const scrapVisible = await page.evaluate(() => [...document.querySelectorAll('#zh-build .zh-build-foot button')].some((el) => el.textContent === 'Desmontar' && !el.hidden));
+    const scrap = page.locator('#zh-build').getByRole('button', { name: 'Desmontar' });
+    const scrapVisible = await scrap.isVisible();
     assert('Clicado, o tronco sobe para a mão, e aparece o botão Desmontar', scrapVisible, '');
     await shot('03-tronco-levantado', { note: 'O tronco levantado: mudar de lugar ou Desmontar' });
-    await page.click('#zh-build .zh-build-foot button:has-text("Desmontar")');
+    await scrap.click();
     await sleep(500);
     const after = { cards: await kinds(), wood: await wood(), at: await g(([x, y]) => window.gameDebug.valley.campAt(x, y), LOG) };
     assert('Desmontado: o tronco sai do acampamento, os 2 gravetos voltam à bancada e a carta volta', after.at === null && after.wood === before.wood + 2 && after.cards.includes('log') && after.cards.includes('sign'), JSON.stringify({ before, after }));

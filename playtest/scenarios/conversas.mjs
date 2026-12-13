@@ -69,18 +69,18 @@ export default {
       const root = document.getElementById('zh-talk-root');
       return {
         talks: root.querySelectorAll('.zh-talk').length,
-        who: root.querySelector('.zh-talk-who')?.textContent ?? '',
+        who: root.querySelector('.zh-talk-who')?.getAttribute('aria-label') ?? '',
         portrait: Boolean(root.querySelector('.zh-talk-who img')?.getAttribute('src')),
-        text: root.querySelector('.zh-talk-line')?.textContent ?? '',
+        glyphs: root.querySelector('.zh-talk-line')?.querySelectorAll('[data-glyph]').length ?? 0,
+        text: root.querySelector('.zh-talk-panel').innerText,
         day: root.querySelector('.zh-talk-day')?.textContent ?? '',
         pauseHidden: getComputedStyle(document.getElementById('zh-pause-root')).display === 'none',
       };
     });
     log(`  o caderno: ${JSON.stringify(view)}`);
-    const firstText = first[0].lines[0].text.replace(/\s+/g, ' ').trim();
-    assert('"Conversas" abre o caderno por cima do menu: a Shui, o retrato, o dia e o que ela disse',
-      view.talks === 1 && view.who === first[0].who && view.portrait && view.day === 'Dia 1' && view.pauseHidden
-        && view.text.replace(/\s+/g, '').includes(firstText.replace(/\s+/g, '').slice(0, 20)),
+    assert('"Conversas" abre o caderno com o retrato, o dia e a fala em símbolos',
+      view.talks === 1 && view.who === first[0].who && view.portrait && view.day === '1' && view.pauseHidden
+        && view.glyphs > 0 && !/\p{L}/u.test(view.text),
       JSON.stringify(view));
 
     for (const s of SCREENS) {

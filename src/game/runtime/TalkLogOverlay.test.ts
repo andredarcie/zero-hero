@@ -36,25 +36,24 @@ describe('TalkLogOverlay', () => {
   it('todas as conversas, em ordem, com o dia por cima e o nome (e o retrato) de quem falou', () => {
     const { root, overlay, cb } = open();
     expect(overlay.state).toEqual({ filter: null, shown: 4 });
-    expect([...root.querySelectorAll('.zh-talk-day')].map((d) => d.textContent)).toEqual(['Dia 1', 'Dia 2']);
-    expect([...root.querySelectorAll('.zh-talk-who')].map((w) => w.textContent)).toEqual(['Shui', 'Sisi', 'Shui', 'Shui']);
+    expect([...root.querySelectorAll('.zh-talk-day')].map((d) => d.getAttribute('aria-label'))).toEqual(['Dia 1', 'Dia 2']);
+    expect([...root.querySelectorAll('.zh-talk-who')].map((w) => w.getAttribute('aria-label'))).toEqual(['Shui', 'Sisi', 'Shui', 'Shui']);
     expect(root.querySelector<HTMLImageElement>('.zh-talk-who img')?.src).toContain('npc-Shui');
     // um retrato por pessoa, não por conversa
     expect(cb.portrait).toHaveBeenCalledTimes(2);
   });
 
-  it('os versos como na caixa: a quadra recua os que rimam, o nome da coisa em destaque, a narração à parte', () => {
-    const { root } = open();
-    const quatrain = root.querySelector('.zh-talk-line');
-    expect([...quatrain!.querySelectorAll('.zh-talk-verse')].map((v) => v.classList.contains('zh-rhyme'))).toEqual([false, true, false, true]);
-    expect(quatrain!.querySelector('.zh-talk-em')?.textContent).toBe('FACA,');
-    expect(root.querySelectorAll('.zh-talk-line.zh-narr')).toHaveLength(1);
+  it('reproduz os símbolos armazenados sem expor o texto de referência no caderno', () => {
+    const { root } = open([{ ...LOG[0], lines: [{ ...LOG[0].lines[0], symbols: 'Entregar|Faca' }] }]);
+    const line = root.querySelector('.zh-talk-line')!;
+    expect([...line.querySelectorAll<HTMLElement>('[data-glyph]')].map((glyph) => glyph.dataset.glyph)).toEqual(['Entregar', 'Faca']);
+    expect(line.textContent).toBe('');
   });
 
   it('o filtro: tocar num nome mostra só as conversas dele; ←→ andam entre Todos e cada pessoa', () => {
     const { root, overlay } = open();
     const chips = [...root.querySelectorAll<HTMLButtonElement>('.zh-talk-chip')];
-    expect(chips.map((c) => c.textContent)).toEqual(['Todos', 'Shui', 'Sisi']);
+    expect(chips.map((c) => c.getAttribute('aria-label'))).toEqual(['Todos', 'Shui', 'Sisi']);
     chips[2].click();
     expect(overlay.state).toEqual({ filter: 'Sisi', shown: 1 });
     press('ArrowRight');
@@ -67,7 +66,7 @@ describe('TalkLogOverlay', () => {
 
   it('sem conversa nenhuma, diz como começar (e o filtro nem aparece)', () => {
     const { root } = open([]);
-    expect(root.querySelector('.zh-talk-empty')?.textContent).toContain('Nenhuma conversa');
+    expect(root.querySelector('.zh-talk-empty')?.getAttribute('aria-label')).toContain('Nenhuma conversa');
     expect(root.querySelector<HTMLElement>('.zh-talk-chips')!.style.display).toBe('none');
   });
 

@@ -6,7 +6,8 @@ import {
 } from '@/game/constants';
 import { getSoundManager } from '@/game/audio/SoundManager';
 import { heroSheet2D } from '@/game/render3d/heroDye';
-import { HAND_FONT, paperTextureCanvas, seedOf, seededRandom } from '@/game/runtime/uiStyle';
+import { glyphFrame, valleyGlyphTexture } from '@/game/dialogs/ValleySpeech';
+import { paperTextureCanvas, seedOf, seededRandom } from '@/game/runtime/uiStyle';
 import { createCanvas } from '@/game/platform/platform';
 
 const GLOW_TEXTURE = '_itemget_glow';
@@ -171,33 +172,21 @@ export class ItemGetOverlay {
   private card(cx: number, y: number, unit: number, depth: number): void {
     if (this.closing) return;
     const scene = this.scene;
-    const fontPx = Math.max(22, Math.round(unit * 0.045));
-    const text = scene.add.text(cx, y, this.item.label, {
-      fontFamily: HAND_FONT,
-      fontStyle: '700',
-      fontSize: `${fontPx}px`,
-      color: '#2b1a0e',
-      align: 'center',
-      wordWrap: { width: Math.round(scene.scale.width * 0.66) },
-      lineSpacing: Math.round(fontPx * 0.1),
-      // Folga para as hastes da letra a mao: sem ela o canvas do texto corta o topo e o rabo.
-      padding: { top: Math.round(fontPx * 0.2), bottom: Math.round(fontPx * 0.2) },
-      resolution: 2,
-    }).setOrigin(0.5).setDepth(depth + 1).setAlpha(0);
-    const padX = fontPx * 1.3;
-    const padY = fontPx * 0.6;
-    const w = Math.round(text.width + padX * 2);
-    const h = Math.round(text.height + padY * 2);
+    const size = Math.max(30, Math.round(unit * 0.065));
+    const symbol = scene.add.image(cx, y, valleyGlyphTexture, glyphFrame('Colher'))
+      .setDisplaySize(size, size).setDepth(depth + 1).setAlpha(0);
+    const w = Math.round(size * 2);
+    const h = Math.round(size * 1.25);
     const key = this.paperCard(w, h);
     const bg = scene.add.image(cx, y, key).setDepth(depth).setAlpha(0);
-    this.objs.push(bg, text);
-    const rise = fontPx * 0.9;
-    for (const o of [bg, text]) {
+    this.objs.push(bg, symbol);
+    const rise = size * 0.6;
+    for (const o of [bg, symbol]) {
       o.y += rise;
       o.setAngle(-6);
     }
     scene.tweens.add({
-      targets: [bg, text], alpha: 1, y: `-=${rise}`, angle: -1.5, duration: 560, ease: 'Back.easeOut',
+      targets: [bg, symbol], alpha: 1, y: `-=${rise}`, angle: -1.5, duration: 560, ease: 'Back.easeOut',
     });
   }
 

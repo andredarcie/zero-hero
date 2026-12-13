@@ -126,7 +126,7 @@ describe('BuildOverlay', () => {
   it('a peça levantada se desmonta (Delete ou o botão, que só aparece com ela na mão), e a mão esvazia', () => {
     const { overlay, cb } = open();
     const scrapButton = (): HTMLButtonElement => [...overlay.element.querySelectorAll<HTMLButtonElement>('.zh-build-foot button')]
-      .find((b) => b.textContent === 'Desmontar')!;
+      .find((b) => b.getAttribute('aria-label') === 'Desmontar')!;
     expect(scrapButton().hidden).toBe(true);
     press('Delete');
     expect(cb.refuse).toHaveBeenCalledTimes(1);

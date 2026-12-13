@@ -1,28 +1,15 @@
 import { localStore, sessionStore, type KeyValueStore } from '@/game/platform/platform';
 import { withKeyNames } from '@/game/runtime/accessibility';
+import { speechFor } from '@/game/dialogs/ValleySpeech';
 import dialogosEn from './dialogos/en.json';
 import dialogosPtBr from './dialogos/pt-br.json';
 import en from './locales/en.json';
 import ptBr from './locales/pt-br.json';
 
-// All user-facing game text lives in the catalogs — ONE JSON per language (locales/en.json,
-// locales/pt-br.json), with exactly the same keys. The characters' lines (and their philosophy notes) live apart, in
-// dialogos/en.json and dialogos/pt-br.json, grouped by character. This module is the single runtime seam: look a
-// string up by dot-path with t(). Dialog/array content (wizard beats, NPC lines, title words)
-// comes through tLines()/tWords()/localizedNpc(). The editor is a dev tool and is intentionally
-// NOT localized.
-//
-// O JOGO E EM INGLES E EM PORTUGUES. Qual dos dois:
-//   · rodando LOCAL (o dev server, ou localhost): SEMPRE pt-br ao abrir. Uma troca pelo menu de
-//     pausa vale para a aba (sessionStorage) e some na proxima vez que o jogo for aberto.
-//   · publicado: a escolha do jogador (localStorage); sem escolha, a lingua do navegador
-//     (portugues -> pt-br, o resto -> en).
-// A lingua e decidida UMA vez, no carregamento: trocar recarrega a pagina, porque o motor 2D
-// rasteriza cada texto uma vez e o DOM das telas e montado com o texto da hora.
-// Chave que faltar no pt-br cai no ingles; que faltar nos dois aparece crua na tela (VISIVEL, nao
-// em branco).
+// Interface labels and accessibility descriptions use the locale. Dialogue images and their
+// order come from the shared valleySpeech catalog, independent of the locale.
 
-export interface I18nLine { speaker: 'npc' | 'narrator'; text: string }
+export interface I18nLine { speaker: 'npc' | 'narrator'; text: string; symbols?: string }
 export interface I18nNpc { name: string; lines: I18nLine[] }
 
 export type Lang = 'en' | 'pt-br';
@@ -121,21 +108,6 @@ if (import.meta.hot) {
 /** A lingua desta sessao. */
 export const getLang = (): Lang => LANG;
 
-/**
- * Troca a lingua e RECARREGA (ver o cabecalho: o texto e montado uma vez). Local, a escolha vale
- * para a aba; publicado, ela fica guardada.
- */
-export const setLang = (lang: Lang): void => {
-  try {
-    const storage = isLocalRun() ? sessionStore() : localStore();
-    storage.setItem(LANG_KEY, lang);
-  } catch { /* sem storage: a troca nao sobrevive ao reload */ }
-  window.location.reload();
-};
-
-/** A outra lingua (o jogo tem duas): o que o botao do menu oferece. */
-export const otherLang = (): Lang => (LANG === 'en' ? 'pt-br' : 'en');
-
 const lookup = (root: unknown, key: string): unknown =>
   key.split('.').reduce<unknown>(
     (acc, part) => (acc && typeof acc === 'object' ? (acc as Record<string, unknown>)[part] : undefined),
@@ -165,15 +137,69 @@ const tRaw = <T>(key: string): T | undefined => {
 
 export const tWords = (key: string): string[] => tRaw<string[]>(key) ?? [];
 
-export const tLines = (key: string): I18nLine[] =>
-  (tRaw<I18nLine[]>(key) ?? []).map((line) => ({ speaker: line.speaker, text: withKeyNames(line.text) }));
+export const tLines = (key: string): I18nLine[] => {
+  const reference = tRaw<I18nLine[]>(key) ?? [];
+  const symbols = speechFor(key);
+  if (!symbols) return reference.map((line) => ({ ...line, text: withKeyNames(line.text) }));
+  const captions = lookup(dialogs[LANG], '_simbolos.' + key) as readonly string[] | undefined;
+  return symbols.map((sequence, index) => ({
+    speaker: reference[index]?.speaker ?? 'npc',
+    text: withKeyNames(captions?.[index] ?? reference[index]?.text ?? ''),
+    symbols: sequence,
+  }));
+};
+
+export const symbolLine = (key: string): I18nLine => ({ speaker: 'npc', text: t(key), symbols: speechFor(key)?.[0] });
+
+export const withDialogCount = (line: I18nLine, count: number): I18nLine => ({
+  ...line,
+  text: line.text.replace('{n}', String(count)),
+  symbols: line.symbols?.replace('*n', '*' + count),
+});
+
+const legacySpeech = new Map<string, string>();
+const legacyCounts: Array<{ prefix: string; suffix: string; symbols: string }> = [];
+const indexLegacySpeech = (node: unknown, path: string): void => {
+  if (!node || typeof node !== 'object') {
+    const symbols = speechFor(path)?.[0];
+    if (symbols && typeof node === 'string' && node) legacySpeech.set(node, symbols);
+    return;
+  }
+  if (Array.isArray(node)) {
+    node.forEach((line, index) => {
+      const symbols = speechFor(path)?.[index];
+      const text = (line as Partial<I18nLine> | undefined)?.text;
+      if (!text || !symbols) return;
+      if (text.includes('{n}')) {
+        const [prefix, suffix] = text.split('{n}');
+        legacyCounts.push({ prefix, suffix, symbols });
+      } else legacySpeech.set(text, symbols);
+    });
+    return;
+  }
+  for (const [key, value] of Object.entries(node)) indexLegacySpeech(value, path ? path + '.' + key : key);
+};
+
+for (const catalog of Object.values(CATALOGS)) indexLegacySpeech(catalog, '');
+
+export const symbolsForLine = (line: I18nLine): string => {
+  if (line.symbols) return line.symbols;
+  const stored = legacySpeech.get(line.text);
+  if (stored) return stored;
+  for (const { prefix, suffix, symbols } of legacyCounts) {
+    if (!line.text.startsWith(prefix) || !line.text.endsWith(suffix)) continue;
+    const count = line.text.slice(prefix.length, line.text.length - suffix.length);
+    if (/^\d+$/u.test(count)) return symbols.replace('*n', '*' + count);
+  }
+  return 'Algo falta';
+};
 
 // NPC name + lines for a dialog kind, if the catalog defines it. Returns undefined when the kind
 // is unknown, so callers can fall back to the world.json text.
 export const localizedNpc = (kind: string): I18nNpc | undefined => {
   const node = tRaw<I18nNpc>(`npc.${kind}`);
   if (!node || typeof node.name !== 'string' || !Array.isArray(node.lines)) return undefined;
-  return { name: node.name, lines: node.lines.map((line) => ({ speaker: line.speaker, text: withKeyNames(line.text) })) };
+  return { name: node.name, lines: tLines(`npc.${kind}.lines`) };
 };
 
 // Mirror the catalog's language onto <html lang> for a11y / correct hyphenation.

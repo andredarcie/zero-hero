@@ -1,232 +1,68 @@
-import { getTextScale } from '@/game/runtime/accessibility';
-
 import type * as Engine from '@/game/engine';
-
-import { dialogBoxMetrics, isTallDialog } from '@/game/constants';
-import type { DialogLine, DialogScript, DialogVoice } from '@/game/dialogs/NpcDialogs';
+import { dialogBoxMetrics } from '@/game/constants';
+import { type DialogLine, type DialogScript, type DialogVoice } from '@/game/dialogs/NpcDialogs';
 import { personaFor, type VoicePersona } from '@/game/dialogs/voicePersonas';
-
 import type { Billboard3D } from '@/game/render3d/Billboard3D';
 import { TalkingBody } from '@/game/runtime/TalkingBody';
-
-import { BOOK_FONT, PARCHMENT_ON, WOOD_PANEL } from '@/game/runtime/uiStyle';
-import { DialogLineWriter, type DialogOption } from './DialogLineWriter';
-import { VERSE_INDENT_EM, widestVerse } from './poemLayout';
-
-// A CAIXA DE FALA TRADICIONAL: uma barra no RODAPÉ, UMA mensagem por vez.
-//
-// Ela é DOM por cima do canvas 2D (o mesmo caminho do editor, ver EditorDomUi): o canvas
-// é um buffer de pixel art escalado com NEAREST (image-rendering: pixelated), então texto
-// serifado desenhado DENTRO dele nunca pode ser nítido. No DOM o navegador rasteriza a fonte na
-// resolução do aparelho — afiada, antialiasada, e responsiva de graça.
-//
-// O painel LATERAL com o log rolando (estilo Disco Elysium) foi arrancado: ele comia metade da
-// tela, empurrava o mundo para o canto e pedia que se lesse a conversa inteira de uma vez. Aqui
-// a fala em curso é a ÚNICA na tela e o mundo continua enquadrado ACIMA da caixa — quem fala
-// aparece. A altura da caixa é `dialogBoxMetrics`, e a câmera lê a MESMA função (GameScene):
-// duas respostas diferentes e a fala taparia o NPC que a diz.
-//
-// O menu não sumiu, mudou de forma: o caso comum é UMA opção (continuar/fechar) e ela vira o ▼
-// que pisca no canto — o gesto é apertar Z/Enter ou tocar a caixa. A janela de escolha (várias
-// opções empilhadas sobre a caixa) continua de pé para quem precisar dela.
-//
-// Houve aqui um BALCÃO: o astronauta comprava ferro, e vender abria um caixa (− n +, confirmar,
-// desistir) que pagava em MOEDA. A moeda foi removida do jogo por inteiro, e com ela o balcão —
-// um caixa que não paga nada não é uma escolha, é um menu que gasta o item do jogador.
+import { getKeyCode, getTextScale } from '@/game/runtime/accessibility';
+import { DialogLineWriter } from './DialogLineWriter';
 
 const STYLE_ID = 'zh-dialog-style';
-const ROOT_ID = 'zh-dialog-root';
-/** O retrato em ems por unidade de esticada: ele sobe enquanto estica. */
-const PORTRAIT_LIFT_EM = 0.9;
-const PORTRAIT_TILT_DEG = 170;
-
+const portraitLift = 0.8;
+const portraitTilt = 160;
+const openDelayMs = 180;
+const closeDelayMs = 150;
 const CSS = `
-#${ROOT_ID} { position: fixed; inset: 0; pointer-events: none; z-index: 50; }
-#${ROOT_ID} * { box-sizing: border-box; }
-/* Sem cortina por cima do mundo: a conversa acontece NELE. O escurecido é só o pé da tela, para
-   a caixa assentar sobre alguma coisa em vez de flutuar sobre grama clara. */
-#${ROOT_ID} .zh-dlg-scrim {
-  position: absolute; pointer-events: auto;
-  background: linear-gradient(to bottom, rgba(0, 0, 0, 0) 45%, rgba(0, 0, 0, 0.42) 100%);
-  opacity: 0; transition: opacity 160ms ease;
+#zh-dialog-root { position:fixed; inset:0; z-index:50; pointer-events:none; }
+#zh-dialog-root * { box-sizing:border-box; }
+.zh-dlg-scrim { position:absolute; inset:0; pointer-events:auto; }
+.zh-dlg-dock { position:absolute; display:grid; place-items:end center; pointer-events:none; }
+.zh-dlg-panel {
+  position:relative; display:flex; align-items:center; width:max-content; max-width:100%;
+  min-height:var(--bubble-height); padding:9px 10px; gap:8px; pointer-events:auto;
+  border:1px solid #ae9163; border-radius:12px; color:#f2dfb0;
+  background:linear-gradient(160deg,#273229,#131d19 80%); box-shadow:0 6px 20px #0b100cb0,inset 0 0 0 2px #1a241d;
+  transform-origin:34px 100%; transform:translateY(10px) scale(.92); opacity:0;
+  transition:opacity 150ms ease,transform 280ms cubic-bezier(.2,1.38,.45,1);
+  touch-action:manipulation; -webkit-tap-highlight-color:transparent;
 }
-/* O dock ocupa EXATAMENTE o retângulo da caixa; a janela de escolha se pendura acima dele. */
-#${ROOT_ID} .zh-dlg-dock { position: absolute; pointer-events: none; font-family: ${BOOK_FONT}; }
-#${ROOT_ID} .zh-dlg-panel {
-  position: absolute; inset: 0; pointer-events: auto;
-  display: flex; align-items: stretch; gap: 0.9em;
-  padding: 0.8em 1.1em;
-  ${WOOD_PANEL}
-  opacity: 0; transform: translateY(28px) scale(0.96);
-  transition: opacity 160ms ease, transform 300ms cubic-bezier(0.2, 1.5, 0.4, 1);
+.zh-in .zh-dlg-panel { opacity:1; transform:none; }
+.zh-dlg-panel::before {
+  content:''; position:absolute; top:-6px; left:27px; width:9px; height:9px;
+  background:#273229; border-top:1px solid #ae9163; border-left:1px solid #ae9163; rotate:45deg;
 }
-#${ROOT_ID}.zh-in .zh-dlg-panel { opacity: 1; transform: none; }
-#${ROOT_ID}.zh-in .zh-dlg-scrim { opacity: 1; }
-#${ROOT_ID} .zh-dlg-portrait {
-  flex: 0 0 auto; width: 3.6em; height: 3.6em;
-  image-rendering: pixelated; border: 2px solid #fff; background: #0b0906;
-  transform-origin: 50% 100%; will-change: transform;
+.zh-dlg-portrait { width:var(--portrait-size); height:var(--portrait-size); flex:none;
+  object-fit:contain; image-rendering:pixelated; background:#131917; border:1px solid #ae9163; border-radius:6px;
+  transform-origin:50% 100%; align-self:center; }
+.zh-dlg-portrait.zh-silent { display:none; }
+.zh-dlg-panel:has(.zh-silent)::before { display:none; }
+.zh-dlg-body {
+  display:flex; align-items:center; justify-content:center; margin:0;
+  --glyph-size:min(var(--size), max(20px, calc((var(--available) - 2px * var(--slots)) / var(--slots))));
+  gap:2px; font-size:18px; min-height:var(--size); min-width:0;
 }
-#${ROOT_ID} .zh-dlg-col {
-  flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column;
+.zh-dlg-body .zh-valley-glyph { opacity:0; }
+.zh-dlg-body .zh-valley-glyph.zh-on { opacity:1; animation:zh-glyph-pop 260ms cubic-bezier(.22,.75,.28,1) both; }
+.zh-dlg-body[data-letters="drop"] .zh-valley-glyph.zh-on { animation-name:zh-glyph-drop; }
+.zh-dlg-body[data-letters="drift"] .zh-valley-glyph.zh-on { animation-name:zh-glyph-drift; }
+.zh-dlg-body[data-letters="shiver"] .zh-valley-glyph.zh-on,
+.zh-dlg-body[data-letters="snap"] .zh-valley-glyph.zh-on { animation-duration:170ms; }
+.zh-dlg-next {
+  flex:none; width:26px; height:42px; padding:0; border:0; background:none;
+  color:#f1b959; opacity:0; cursor:pointer; font:inherit; display:grid; place-items:center;
 }
-#${ROOT_ID} .zh-dlg-name {
-  flex: 0 0 auto;
-  letter-spacing: 0.05em; font-variant: small-caps; color: #e5b558;
-  font-size: 0.98em; margin-bottom: 0.3em;
+.zh-dlg-next.zh-ready { opacity:1; }
+.zh-dlg-next span { width:8px; height:8px; border-right:2px solid; border-bottom:2px solid; rotate:45deg; }
+.zh-dlg-next[data-opt="close"] span { border:1px solid; background:currentColor; scale:.62; }
+.zh-dlg-next:focus-visible { outline:2px solid #f1b959; border-radius:4px; }
+@keyframes zh-glyph-pop { 0% { opacity:0; transform:translateY(9px) scale(.62); } 65% { opacity:1; transform:translateY(-3px) scale(1.09); } }
+@keyframes zh-glyph-drop { from { opacity:0; transform:translateY(-10px) rotate(9deg); } }
+@keyframes zh-glyph-drift { from { opacity:0; transform:translateY(6px); } }
+@media (prefers-reduced-motion:reduce) {
+  .zh-dlg-panel { transition:none; }
+  .zh-dlg-body .zh-valley-glyph.zh-on { animation:none; }
 }
-#${ROOT_ID} .zh-dlg-body {
-  flex: 1 1 auto; min-height: 0; line-height: 1.45; letter-spacing: 0.01em;
-  padding-right: 1.6em; /* o ▼ mora no canto: o texto não passa por baixo dele */
-  overflow-y: auto; overflow-x: hidden;
-  scrollbar-width: thin; scrollbar-color: #3d342a transparent;
-  position: relative;
-}
-/* O POEMA (runtime/poemLayout): cada verso é UMA linha — não quebra no meio (a letra encolhe antes, ver
-   fitVerses) —, os que rimam (o 2º e o 4º da quadra) entram recuados, e o bloco tem a largura do verso mais longo.
-   Só se nem a letra menor couber, a sobra do verso desce com recuo fundo, como nos livros. */
-#${ROOT_ID} .zh-stanza { width: max-content; max-width: 100%; }
-#${ROOT_ID} .zh-verse { white-space: nowrap; line-height: 1.42; }
-#${ROOT_ID} .zh-verse.zh-rhyme { padding-left: ${VERSE_INDENT_EM}em; }
-#${ROOT_ID} .zh-dlg-body.zh-wrap .zh-stanza { width: auto; }
-#${ROOT_ID} .zh-dlg-body.zh-wrap .zh-verse { white-space: normal; padding-left: 2.4em; text-indent: -2.4em; }
-#${ROOT_ID} .zh-dlg-body.zh-wrap .zh-verse.zh-rhyme { padding-left: ${2.4 + VERSE_INDENT_EM}em; }
-/* O recuo pendurado é da LINHA do verso: a palavra e a letra (inline-block) o herdariam, e cada letra se desenharia
-   2,4em fora do próprio lugar — a estrofe sumia da caixa. */
-#${ROOT_ID} .zh-word { text-indent: 0; }
-/* No telefone em pé a caixa é a largura toda: o bloco do poema fica no meio dela. */
-#${ROOT_ID}.zh-tall .zh-stanza { margin-inline: auto; }
-/* CADA LETRA É UMA PEÇA, já no lugar desde o começo da fala: a palavra nunca pula de linha no meio
-   da datilografia. O jeito de entrar é de quem fala (data-letters). */
-#${ROOT_ID} .zh-word { display: inline-block; white-space: nowrap; }
-#${ROOT_ID} .zh-ch { display: inline-block; opacity: 0; white-space: pre; }
-#${ROOT_ID} .zh-ch.zh-on { opacity: 1; animation: zh-ch-pop 300ms cubic-bezier(0.2, 0.8, 0.3, 1) both; }
-#${ROOT_ID} [data-letters="snap"] .zh-ch.zh-on { animation: zh-ch-snap 130ms ease-out both; }
-#${ROOT_ID} [data-letters="drop"] .zh-ch.zh-on { animation: zh-ch-drop 380ms cubic-bezier(0.3, 0.7, 0.3, 1) both; }
-#${ROOT_ID} [data-letters="drift"] .zh-ch.zh-on { animation: zh-ch-drift 520ms ease-out both; }
-#${ROOT_ID} [data-letters="stiff"] .zh-ch.zh-on { animation: none; }
-#${ROOT_ID} [data-letters="float"] .zh-ch.zh-on {
-  animation: zh-ch-drift 420ms ease-out both, zh-ch-wave 2400ms ease-in-out 420ms infinite;
-  animation-delay: 0ms, calc(420ms + var(--i) * -90ms);
-}
-#${ROOT_ID} [data-letters="shiver"] .zh-ch.zh-on {
-  animation: zh-ch-pop 300ms ease-out both, zh-ch-tremble 340ms linear 300ms infinite;
-  animation-delay: 0ms, calc(300ms + var(--i) * -47ms);
-}
-#${ROOT_ID} .zh-dlg-body.zh-narr .zh-ch.zh-on { animation: zh-ch-fade 360ms ease-out both; }
-/* O nome da coisa: dourado, e chega maior. */
-#${ROOT_ID} .zh-em .zh-ch { color: #ffd36b; font-weight: 700; }
-#${ROOT_ID} .zh-dlg-body:not(.zh-narr):not([data-letters="stiff"]) .zh-em .zh-ch.zh-on { animation: zh-ch-em 420ms cubic-bezier(0.2, 0.8, 0.3, 1) both; }
-@keyframes zh-ch-pop {
-  0% { opacity: 0; transform: translateY(0.6em) scale(0.45); text-shadow: 0 0 0.5em var(--voice); }
-  55% { opacity: 1; transform: translateY(-0.16em) scale(1.14); text-shadow: 0 0 0.4em var(--voice); }
-  100% { opacity: 1; transform: none; text-shadow: none; }
-}
-@keyframes zh-ch-snap {
-  0% { opacity: 0; transform: scale(1.5); }
-  100% { opacity: 1; transform: none; }
-}
-@keyframes zh-ch-drop {
-  0% { opacity: 0; transform: translateY(-0.7em) rotate(10deg); }
-  60% { opacity: 1; transform: translateY(0.07em) rotate(-2deg); }
-  100% { opacity: 1; transform: none; }
-}
-@keyframes zh-ch-drift {
-  0% { opacity: 0; transform: translateY(0.35em); text-shadow: 0 0 0.7em var(--voice); }
-  100% { opacity: 1; transform: none; text-shadow: none; }
-}
-@keyframes zh-ch-fade {
-  0% { opacity: 0; }
-  100% { opacity: 1; }
-}
-@keyframes zh-ch-em {
-  0% { opacity: 0; transform: translateY(0.5em) scale(0.4); text-shadow: 0 0 0.8em #ffd36b; }
-  50% { opacity: 1; transform: translateY(-0.24em) scale(1.38); text-shadow: 0 0 0.6em #ffd36b; }
-  100% { opacity: 1; transform: none; text-shadow: none; }
-}
-@keyframes zh-ch-wave {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-0.07em); }
-}
-@keyframes zh-ch-tremble {
-  0%, 100% { transform: translate(0, 0); }
-  25% { transform: translate(0.018em, -0.014em); }
-  50% { transform: translate(-0.014em, 0.018em); }
-  75% { transform: translate(0.012em, 0.01em); }
-}
-@media (prefers-reduced-motion: reduce) {
-  #${ROOT_ID} .zh-dlg-body .zh-ch.zh-on,
-  #${ROOT_ID} .zh-dlg-body:not(.zh-narr):not([data-letters="stiff"]) .zh-em .zh-ch.zh-on { animation: zh-ch-fade 120ms linear both; }
-}
-#${ROOT_ID} .zh-dlg-body::-webkit-scrollbar { width: 6px; }
-#${ROOT_ID} .zh-dlg-body::-webkit-scrollbar-thumb { background: #3d342a; border-radius: 3px; }
-#${ROOT_ID} .zh-dlg-body.zh-narr { font-style: italic; color: #c9d2e3; }
-/* O ▼ é o "e agora?" do caso comum: ele só aparece com a fala assentada. */
-#${ROOT_ID} .zh-dlg-next {
-  position: absolute; right: 0.6em; bottom: 0.3em;
-  pointer-events: auto; cursor: pointer;
-  color: #d4c8a4; font-size: 0.95em; line-height: 1;
-  animation: zh-dlg-pop 260ms cubic-bezier(0.2, 1.8, 0.4, 1) both, zh-dlg-bob 900ms ease-in-out 260ms infinite;
-  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
-}
-@keyframes zh-dlg-pop { 0% { opacity: 0; transform: scale(0.2); } 100% { opacity: 1; transform: none; } }
-@keyframes zh-dlg-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(0.25em); } }
-/* A JANELA DE ESCOLHA: um quadro próprio pousado sobre a caixa, à direita — o formato de
-   sempre. Ela não existe quando a fala tem uma saída só. */
-#${ROOT_ID} .zh-dlg-choices {
-  position: absolute; right: 0; bottom: calc(100% + 0.5em);
-  pointer-events: auto; display: none;
-  min-width: 14em; max-width: 100%;
-  padding: 0.4em 0.45em;
-  ${WOOD_PANEL}
-  color: #d8d1c0;
-}
-#${ROOT_ID} .zh-dlg-choices.zh-on { display: block; }
-#${ROOT_ID} .zh-dlg-opt {
-  padding: 0.4em 0.6em; border-radius: 2px;
-  color: #cfc9ba; cursor: pointer;
-  transition: background 90ms ease, color 90ms ease;
-  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
-}
-/* A seleção é UM estado só, alimentado por teclado (setas/WASD), mouse (hover) e toque —
-   três entradas, um destaque, para o dedo e a seta nunca discordarem do Enter. */
-#${ROOT_ID} .zh-dlg-opt.is-selected { ${PARCHMENT_ON} }
-#${ROOT_ID} .zh-dlg-opt .zh-opt-num { opacity: 0.6; margin-right: 0.7em; }
-/* No dedo, alvo tem tamanho de dedo: as escolhas ocupam a largura inteira da caixa e crescem
-   até o mínimo confortável (~44px) — a mesma conversa, só com mais carne onde o toque acerta. */
-@media (pointer: coarse) {
-  #${ROOT_ID} .zh-dlg-choices { left: 0; right: 0; min-width: 0; }
-  #${ROOT_ID} .zh-dlg-opt { padding: 0.7em 0.6em; min-height: 44px; display: flex; align-items: center; }
-  #${ROOT_ID} .zh-dlg-next { font-size: 1.15em; right: 0.5em; bottom: 0.2em; }
-}
-/* Tela estreita (telefone em pé): o retrato encolhe para o texto não virar uma coluna de duas
-   palavras. Ele não some — é ele que diz QUEM fala. */
-@media (max-width: 560px) {
-  #${ROOT_ID} .zh-dlg-panel { gap: 0.6em; padding: 0.6em 0.7em; }
-  #${ROOT_ID} .zh-dlg-portrait { width: 2.7em; height: 2.7em; }
-}
-/* TELEFONE EM PÉ: o retrato sobe para a linha do nome e o texto ganha a largura inteira da caixa. */
-#${ROOT_ID}.zh-tall .zh-dlg-panel {
-  display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto minmax(0, 1fr);
-  column-gap: 0.6em; row-gap: 0.45em; padding: 0.65em 0.8em;
-}
-#${ROOT_ID}.zh-tall .zh-dlg-col { display: contents; }
-#${ROOT_ID}.zh-tall .zh-dlg-portrait { width: 3em; height: 3em; grid-row: 1; grid-column: 1; }
-#${ROOT_ID}.zh-tall .zh-dlg-name { grid-row: 1; grid-column: 2; align-self: center; margin: 0; font-size: 1.15em; }
-#${ROOT_ID}.zh-tall .zh-dlg-body { grid-row: 2; grid-column: 1 / -1; line-height: 1.38; }
 `;
-
-/** O maior texto que cabe inteiro na caixa de um celular em pé (medido com a fala mais longa do jogo). */
-const TALL_TEXT_SCALE_MAX = Number(1.25);
-/**
- * A caixa do poema, em em: o que ela tem além do verso (o retrato, o vão, as bordas, o canto do ▼ e uma folga para a
- * palavra em destaque, que é negrito), e o mínimo dela (um dístico curto não vira uma caixinha, e a janela de escolha
- * de 14em cabe em cima).
- */
-const POEM_CHROME_EM = 9.6;
-const POEM_MIN_EM = 22;
-/** Abaixo desta largura de tela a caixa é a tela toda: o poema já é a largura dela. */
-const POEM_FIT_MIN_SCREEN = 560;
 
 export class DialogOverlay {
   private readonly root: HTMLDivElement;
@@ -234,26 +70,16 @@ export class DialogOverlay {
   private readonly panel: HTMLDivElement;
   private readonly scrim: HTMLDivElement;
   public readonly portraitEl: HTMLImageElement;
-  public readonly nameEl: HTMLDivElement;
   public readonly bodyEl: HTMLDivElement;
-  public readonly nextEl: HTMLDivElement;
-  public readonly choicesEl: HTMLDivElement;
-  private readonly canvas: HTMLCanvasElement;
-  private readonly portraitUrl: string;
-
-  public isTyping = false;
-  private pointerArmed = false;
-  private destroyed = false;
-  private closing = false;
-  public typewriterEvent?: Engine.Time.TimerEvent;
+  public readonly nextEl: HTMLButtonElement;
   public readonly persona: VoicePersona;
   public readonly talk: TalkingBody;
-
-  /** O menu como dado, na ordem desenhada. Uma opção só = o ▼; duas ou mais = a janela. */
-  public options: DialogOption[] = [];
-  public optionEls: HTMLDivElement[] = [];
-  /** Qual opção Enter/Espaço/Z escolhem — movida por ↑↓/WS, hover e toque. */
-  public selected = 0;
+  public isTyping = false;
+  public typewriterEvent?: Engine.Time.TimerEvent;
+  private armed = false;
+  private destroyed = false;
+  private closing = false;
+  private readonly writer = new DialogLineWriter(this);
 
   public constructor(
     public readonly scene: Engine.Scene,
@@ -262,10 +88,8 @@ export class DialogOverlay {
     public readonly voice?: DialogVoice,
     speaker?: Billboard3D,
   ) {
-    this.canvas = scene.game.canvas;
     this.persona = personaFor(script);
     this.talk = new TalkingBody(speaker);
-
     if (!document.getElementById(STYLE_ID)) {
       const style = document.createElement('style');
       style.id = STYLE_ID;
@@ -274,74 +98,49 @@ export class DialogOverlay {
     }
 
     this.root = document.createElement('div');
-    this.root.id = ROOT_ID;
-
-    this.scrim = document.createElement('div');
-    this.scrim.className = 'zh-dlg-scrim';
-    this.root.appendChild(this.scrim);
-
-    this.dock = document.createElement('div');
-    this.dock.className = 'zh-dlg-dock';
-    this.root.appendChild(this.dock);
-
-    this.choicesEl = document.createElement('div');
-    this.choicesEl.className = 'zh-dlg-choices';
-    this.dock.appendChild(this.choicesEl);
-
-    // A caixa é montada UMA vez e reescrita a cada fala: com uma mensagem por vez não há lista
-    // para crescer, e recriar o quadro faria a moldura piscar entre linhas.
-    this.panel = document.createElement('div');
-    this.panel.className = 'zh-dlg-panel';
+    this.root.id = 'zh-dialog-root';
+    this.scrim = this.div('zh-dlg-scrim');
+    this.dock = this.div('zh-dlg-dock');
+    this.panel = this.div('zh-dlg-panel');
     this.portraitEl = document.createElement('img');
     this.portraitEl.className = 'zh-dlg-portrait';
-    this.portraitEl.alt = '';
-    const col = document.createElement('div');
-    col.className = 'zh-dlg-col';
-    this.nameEl = document.createElement('div');
-    this.nameEl.className = 'zh-dlg-name';
-    this.bodyEl = document.createElement('div');
-    this.bodyEl.className = 'zh-dlg-body';
-    col.append(this.nameEl, this.bodyEl);
-    this.nextEl = document.createElement('div');
+    this.portraitEl.alt = script.npcName;
+    this.portraitEl.src = this.buildPortraitUrl();
+    this.portraitEl.style.borderColor = script.npcColorHex;
+    this.bodyEl = this.div('zh-dlg-body');
+    this.bodyEl.setAttribute('aria-live', 'polite');
+    this.nextEl = document.createElement('button');
+    this.nextEl.type = 'button';
     this.nextEl.className = 'zh-dlg-next';
-    this.nextEl.textContent = '▼';
-    this.nextEl.style.display = 'none';
-    this.panel.append(this.portraitEl, col, this.nextEl);
+    this.nextEl.disabled = true;
+    this.nextEl.appendChild(document.createElement('span'));
+    this.panel.append(this.portraitEl, this.bodyEl, this.nextEl);
     this.dock.appendChild(this.panel);
-
+    this.root.append(this.scrim, this.dock);
     document.body.appendChild(this.root);
-
-    this.portraitUrl = this.buildPortraitUrl();
-    this.portraitEl.src = this.portraitUrl;
-    this.portraitEl.style.borderColor = this.script.npcColorHex;
-    this.nameEl.style.color = this.script.npcColorHex;
-    this.nameEl.textContent = this.script.npcName;
-
     this.layout();
     window.addEventListener('resize', this.layout);
-    // A conversa para o `update` do mundo, mas a cena continua emitindo este evento: é ele que
-    // move o corpo de quem fala, também na abertura, com a cutscene ativa.
-    this.scene.events.on('update', this.animateTalk);
     window.addEventListener('keydown', this.handleKeyDown, true);
-
-    // Fade in, then reveal the first line. The pointer advance is armed a beat later so the
-    // keypress that opened the dialog can't instantly skip through it.
-    requestAnimationFrame(() => { if (!this.destroyed) this.root.classList.add('zh-in'); });
-    this.scene.time.delayedCall(180, () => { if (!this.destroyed) this.writer.showLine(0); });
-    this.scene.time.delayedCall(220, () => {
-      if (this.destroyed) return;
-      this.pointerArmed = true;
-      this.scrim.addEventListener('click', this.handlePointer);
-      this.panel.addEventListener('click', this.handlePointer);
+    this.panel.addEventListener('click', this.handlePointer);
+    this.scrim.addEventListener('click', this.handlePointer);
+    this.scene.events.on('update', this.animateTalk);
+    requestAnimationFrame(() => { if (!this.destroyed && !this.closing) this.root.classList.add('zh-in'); });
+    this.scene.time.delayedCall(openDelayMs, () => {
+      if (this.destroyed || this.closing) return;
+      this.armed = true;
+      this.writer.showLine(0);
     });
   }
 
-  /** Kept for parity with the old canvas overlay; DOM handles its own events. */
-  public update(): void { /* no-op */ }
+  public update(): void { /* The DOM handles its own events. */ }
 
-  /** As falas lidas até o fim nesta conversa (o caderno das conversas, runtime/talkLog). */
   public get heardLines(): readonly DialogLine[] {
     return this.writer.heard;
+  }
+
+  public get visibleGlyphs(): string[] {
+    return Array.from(this.bodyEl.querySelectorAll<HTMLElement>('[data-glyph].zh-on'),
+      (node) => node.dataset.glyph ?? '');
   }
 
   public destroy(): void {
@@ -353,131 +152,62 @@ export class DialogOverlay {
     this.talk.restore();
     window.removeEventListener('resize', this.layout);
     window.removeEventListener('keydown', this.handleKeyDown, true);
-    this.scrim.removeEventListener('click', this.handlePointer);
-    this.panel.removeEventListener('click', this.handlePointer);
     this.root.remove();
   }
 
-  /** A mola de quem fala, um passo por frame: o corpo no mundo e o retrato leem a mesma pose. */
-  private readonly animateTalk = (_time: number, delta: number): void => {
-    // O fechamento nasce num timer, DENTRO desta mesma emissão de `update`: sem a guarda, este
-    // passo ainda rodaria depois do `restore` e deixaria o NPC torto para sempre.
-    if (this.destroyed) return;
-    this.talk.update(delta);
-    const { stretch, lean } = this.talk;
-    this.portraitEl.style.transform = `translateY(${(-Math.max(0, stretch) * PORTRAIT_LIFT_EM).toFixed(3)}em) `
-      + `rotate(${(lean * PORTRAIT_TILT_DEG).toFixed(2)}deg) `
-      + `scale(${(1 - stretch * 0.6).toFixed(3)}, ${(1 + stretch).toFixed(3)})`;
-  };
+  private div(className: string): HTMLDivElement {
+    const el = document.createElement('div');
+    el.className = className;
+    return el;
+  }
 
-  // ── Layout: a barra do rodapé, em pixels de viewport ───────────────────────
   private readonly layout = (): void => {
-    const rect = this.canvas.getBoundingClientRect();
-    const metrics = dialogBoxMetrics(rect.width, rect.height);
-    const { margin } = metrics;
-    // O texto maior leva a caixa junto, até metade da tela: a partir daí a conversa cobriria o mundo. A área
-    // cresce com o quadrado da escala, porque a letra fica mais larga e mais alta e a fala ganha linhas.
-    // Em tela estreita a caixa já é a mais alta que dá: passar disso cortaria a fala mais longa do jogo.
-    const scale = isTallDialog(rect.width, rect.height) ? Math.min(getTextScale(), TALL_TEXT_SCALE_MAX) : getTextScale();
-    const fontSize = Math.round(metrics.fontSize * scale);
-    const boxHeight = Math.round(Math.min(rect.height * 0.5, metrics.boxHeight * scale * scale));
-    this.root.classList.toggle('zh-tall', isTallDialog(rect.width, rect.height));
-
-    // Ancorada pelo PÉ da tela (e não pelo topo da caixa) para o entalhe do telefone caber:
-    // `env(safe-area-inset-bottom)` empurra a caixa para cima onde existe barra de gestos.
-    const bottomGap = Math.round(window.innerHeight - (rect.top + rect.height) + margin);
-    this.dock.style.bottom = `calc(${bottomGap}px + env(safe-area-inset-bottom, 0px))`;
-    this.dock.style.height = `${boxHeight}px`;
-    // A tipografia acompanha o canvas: a mesma conversa lida de um telefone e de um monitor.
-    this.dock.style.fontSize = `${fontSize}px`;
-    // A CAIXA DO POEMA (runtime/poemLayout): a largura do verso mais longo da conversa, no meio da tela — a mesma
-    // do começo ao fim da conversa, para a moldura não mudar de tamanho entre uma estrofe e outra.
-    const full = rect.width - margin * 2;
-    let width = full;
-    if (!isTallDialog(rect.width, rect.height) && rect.width >= POEM_FIT_MIN_SCREEN) {
-      const verses = widestVerse(this.dock, this.script.lines.map((line) => line.text));
-      if (verses > 0) width = Math.min(full, Math.max(fontSize * POEM_MIN_EM, verses + fontSize * POEM_CHROME_EM));
-    }
-    this.dock.style.left = `${Math.round(rect.left + (rect.width - width) / 2)}px`;
-    this.dock.style.width = `${Math.round(width)}px`;
-
-    this.scrim.style.left = `${Math.round(rect.left)}px`;
-    this.scrim.style.top = `${Math.round(rect.top)}px`;
-    this.scrim.style.width = `${Math.round(rect.width)}px`;
-    this.scrim.style.height = `${Math.round(rect.height)}px`;
+    const rect = this.scene.game.canvas.getBoundingClientRect();
+    const { margin, boxHeight } = dialogBoxMetrics(rect.width, rect.height);
+    const width = Math.max(1, Math.min(660, rect.width - 2 * margin));
+    const portraitSize = Math.round(Math.max(31, Math.min(49, boxHeight * 0.58)));
+    const glyphSize = Math.round(Math.min(boxHeight - 23, 47 * getTextScale()));
+    this.dock.style.left = Math.round(rect.left + (rect.width - width) / 2) + 'px';
+    this.dock.style.width = width + 'px';
+    this.dock.style.bottom = 'calc(' + Math.round(window.innerHeight - rect.bottom + margin) + 'px + env(safe-area-inset-bottom, 0px))';
+    this.dock.style.setProperty('--bubble-height', boxHeight + 'px');
+    this.dock.style.setProperty('--portrait-size', portraitSize + 'px');
+    this.dock.style.setProperty('--size', glyphSize + 'px');
+    this.dock.style.setProperty('--available', Math.max(150, width - portraitSize - 65) + 'px');
   };
 
-  /** Rasterize the NPC's sprite frame to a data URL so DOM can show it crisply. */
   private buildPortraitUrl(): string {
     const key = this.script.npcAssetKey;
     const tex = this.scene.textures.get(key);
-    // add.image(key, frame) shows frame 0 for a spritesheet and the whole image otherwise;
-    // mirror that so the portrait matches the sprite in-world.
     const frame = this.script.npcFrame ?? (tex.has('0') ? '0' : undefined);
     return frame === undefined
       ? this.scene.textures.getBase64(key)
       : this.scene.textures.getBase64(key, String(frame));
   }
 
-  // ── O typewriter, agora com dono: cada fala diz o que acontece quando termina ──
-
-  // ── O menu: o ▼ do caso comum, a janela de escolha do resto ────────────────
-
-  /** Uma escolha de verdade está na tela — e aí tocar a CAIXA não escolhe nada por engano. */
-  private get choicesOpen(): boolean {
-    return this.optionEls.length > 0;
-  }
-
-  public select(index: number): void {
-    if (this.options.length === 0) return;
-    this.selected = Math.min(this.options.length - 1, Math.max(0, index));
-    this.optionEls.forEach((el, i) => el.classList.toggle('is-selected', i === this.selected));
-  }
-
-  private advance(): void {
-    if (this.destroyed || this.closing) return;
-    if (this.isTyping) {
-      this.writer.skipTypewriter();
-      return;
-    }
-    // Com uma escolha na tela, tocar a CAIXA não decide nada: escolher é apertar a escolha — o
-    // mesmo motivo de o Enter confirmar só o que está escrito no rótulo destacado.
-    if (this.choicesOpen) return;
-    this.options[this.selected]?.pick();
-  }
+  private readonly animateTalk = (_time: number, delta: number): void => {
+    if (this.destroyed) return;
+    this.talk.update(delta);
+    const { stretch, lean } = this.talk;
+    this.portraitEl.style.transform = 'translateY(' + (-Math.max(0, stretch) * portraitLift) + 'em) '
+      + 'rotate(' + (lean * portraitTilt) + 'deg) scale(' + (1 - stretch * 0.6) + ', ' + (1 + stretch) + ')';
+  };
 
   private readonly handlePointer = (): void => {
-    if (this.pointerArmed) this.advance();
+    if (this.armed && !this.closing) this.writer.advance();
   };
 
   private readonly handleKeyDown = (event: KeyboardEvent): void => {
-    if (this.destroyed) return;
-    const confirmKey = event.code === 'Space' || event.code === 'Enter'
-      || event.code === 'NumpadEnter' || event.code === 'KeyZ';
+    if (this.destroyed || this.closing) return;
+    const confirmKey = ['Space', 'Enter', 'NumpadEnter', 'KeyZ', getKeyCode('hand')].includes(event.code);
     if (confirmKey) {
       event.preventDefault();
-      // Tecla SEGURADA não metralha a conversa: cada linha e cada escolha custam um aperto.
-      if (event.repeat) return;
-      if (this.isTyping) this.writer.skipTypewriter();
-      else this.options[this.selected]?.pick();
-    } else if ((event.code === 'ArrowUp' || event.code === 'KeyW'
-      || event.code === 'ArrowDown' || event.code === 'KeyS') && !this.isTyping) {
-      event.preventDefault();
-      const delta = event.code === 'ArrowUp' || event.code === 'KeyW' ? -1 : 1;
-      this.select(this.selected + delta);
-    } else if (/^Digit[1-9]$/u.test(event.code) && !this.isTyping) {
-      const index = Number(event.code.slice(5)) - 1;
-      if (this.options[index]) {
-        event.preventDefault();
-        this.options[index].pick();
-      }
+      if (!event.repeat && this.armed) this.writer.advance();
     } else if (event.code === 'Escape') {
       event.preventDefault();
       this.close();
     }
   };
-  /** A linha sendo escrita e as opções dela. (ver DialogLineWriter) */
-  private readonly writer = new DialogLineWriter(this);
 
   public close(): void {
     if (this.closing) return;
@@ -485,6 +215,6 @@ export class DialogOverlay {
     this.typewriterEvent?.remove();
     this.typewriterEvent = undefined;
     this.root.classList.remove('zh-in');
-    this.scene.time.delayedCall(160, () => { if (!this.destroyed) this.onClose(); });
+    this.scene.time.delayedCall(closeDelayMs, () => { if (!this.destroyed) this.onClose(); });
   }
 }

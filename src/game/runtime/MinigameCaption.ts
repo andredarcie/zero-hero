@@ -1,4 +1,5 @@
 import { hasText, t } from '@/game/i18n/i18n';
+import { showGlyphs, speechFor } from '@/game/dialogs/ValleySpeech';
 import { onPadModeChange, usingPad } from '@/game/runtime/gamepad';
 import { isTouchDevice } from '@/game/runtime/PauseMenu';
 import { KEY_BG, KEY_BORDER, KEY_GLYPH, PIXEL_FONT, WOOD_PANEL } from '@/game/runtime/uiStyle';
@@ -66,20 +67,19 @@ export class MinigameCaption {
     // No controle, a variante `pad` quando o texto do teclado fala do mouse; sem ela, o do teclado com os botões dele.
     const variant = usingPad() ? (hasText(`minigame.${id}.pad`) ? 'pad' : 'keys') : isTouchDevice() ? 'touch' : 'keys';
     const text = t(`minigame.${id}.${variant}`);
-    this.el.replaceChildren(...text.split(/(\{[^}]+\})/u).filter(Boolean).map((part) => {
-      const key = /^\{([^}]+)\}$/u.exec(part);
-      if (!key) return document.createTextNode(part);
+    showGlyphs(this.el, speechFor(`minigame.${id}`)?.[0] ?? 'Usar', text);
+    for (const [, key] of text.matchAll(/\{([^}]+)\}/gu)) {
       const chip = document.createElement('span');
       chip.className = 'zh-mg-key';
-      chip.textContent = key[1];
-      return chip;
-    }));
+      chip.textContent = key;
+      this.el.appendChild(chip);
+    }
     this.el.style.display = '';
   }
 
   /** A frase que está na tela agora (a janela do playtest). */
   public get text(): string {
-    return this.el.style.display === 'none' ? '' : this.el.textContent ?? '';
+    return this.el.style.display === 'none' ? '' : this.el.getAttribute('aria-label') ?? '';
   }
 
   public destroy(): void {

@@ -1,3 +1,4 @@
+import { showGlyphs } from '@/game/dialogs/ValleySpeech';
 import { withKeyNames } from '@/game/runtime/accessibility';
 import { renderCards, renderTop, type BuildCardView } from '@/game/runtime/buildCards';
 import type { GridCellState } from '@/game/runtime/homeGrid';
@@ -219,9 +220,9 @@ export class BuildOverlay {
     this.hintEl = document.createElement('span');
     this.hintEl.className = 'zh-build-hint';
     this.hintEl.setAttribute('aria-live', 'polite');
-    this.backEl = this.button(this.view.texts.back, () => this.back());
-    this.scrapEl = this.button(this.view.texts.scrap, () => this.scrap());
-    foot.append(this.hintEl, this.scrapEl, this.backEl, this.button(this.view.texts.done, () => this.close()));
+    this.backEl = this.button(this.view.texts.back, 'Ir@180', () => this.back());
+    this.scrapEl = this.button(this.view.texts.scrap, 'Cortar', () => this.scrap());
+    foot.append(this.hintEl, this.scrapEl, this.backEl, this.button(this.view.texts.done, 'Concluído', () => this.close()));
     bottom.append(this.cardsEl, foot);
     this.hit = document.createElement('div');
     this.hit.className = 'zh-build-hit';
@@ -328,10 +329,11 @@ export class BuildOverlay {
     this.root.remove();
   }
 
-  private button(label: string, act: () => void): HTMLButtonElement {
+  private button(label: string, glyph: string, act: () => void): HTMLButtonElement {
     const b = document.createElement('button');
     b.type = 'button';
-    b.textContent = label;
+    b.style.setProperty('--glyph-size', '1.25em');
+    showGlyphs(b, glyph, label);
     b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); act(); });
     return b;
   }
@@ -358,8 +360,10 @@ export class BuildOverlay {
     const t = this.view.texts;
     const moving = this.mode === 'place' && this.view.holding !== null
       && !this.view.cards.some((c) => c.kind === this.view.holding?.kind && c.state === 'ready');
-    this.hintEl.textContent = withKeyNames(this.view.cards.length === 0 && this.mode === 'choose' ? t.empty
-      : this.mode === 'place' ? (moving ? t.move : t.place) : t.choose);
+    const empty = this.view.cards.length === 0 && this.mode === 'choose';
+    const hint = empty ? t.empty : this.mode === 'place' ? (moving ? t.move : t.place) : t.choose;
+    const symbols = empty ? 'Bancada|Algo falta' : this.mode === 'place' ? 'Mover|Colocar' : 'Olhar|Colher|Criar';
+    showGlyphs(this.hintEl, symbols, withKeyNames(hint));
     this.backEl.style.visibility = this.mode === 'place' ? 'visible' : 'hidden';
     // levantada (a carta dela não está na tábua): dá para desmontar. Escondido, o botão nem ocupa lugar (a coluna do
     // celular deitado não tem altura para um botão vazio).

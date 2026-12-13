@@ -21,6 +21,22 @@ export type ActionVerbsHost = Pick<GameScene,
 
 /** Os verbos que aceitam QUALQUER coisa (o altar vazio recebe o que vier): uma ferramenta guardada não os responde. */
 const ANY_ITEM_VERBS: ReadonlySet<string> = new Set(['put']);
+const ACTION_GLYPHS: Readonly<Record<string, string>> = {
+  talk: 'Falar', take: 'Colher', swap: 'Alternativa', sit: 'Sentar', soak: 'Água', sleep: 'Descansar',
+  getUp: 'Pessoa', knock: 'Casa', read: 'Livro', sketch: 'Desenhar', meditate: 'Respirar',
+  skip: 'Pedra', throw: 'Lanço', look: 'Olhar', touch: 'Usar', light: 'Acender', roast: 'Marshmallow',
+  craft: 'Bancada', smelt: 'Forno', put: 'Colocar', hammer: 'Martelo', harvest: 'Colher',
+  paint: 'Pincel', mix: 'Juntar', pick: 'Colher', sow: 'Semente', split: 'Lenha rachada',
+  stand: 'Colocar', stack: 'Lenha rachada', polish: 'Roda de polir', install: 'Colocar',
+  douse: 'Água', refuel: 'Fogueira', burn: 'Fogo', chop: 'Cortar', break: 'Picareta', water: 'Água',
+  fill: 'Balde', scoop: 'Areia', ford: 'Pedra', bridge: 'Ponte', cover: 'Colocar', mow: 'Foice',
+  unlock: 'Chave', dig: 'Pá', takeBack: 'Colher', pickUp: 'Colher', feed: 'Colocar',
+  pet: 'Obrigado', dye: 'Tinta', write: 'Desenhar', stock: 'Baú', readHour: 'Dia', ring: 'Falar', build: 'Criar',
+};
+
+const actionRow = (verb: string, key: PromptRow['key']): PromptRow => ({
+  label: t(`actions.${verb}`), glyph: ACTION_GLYPHS[verb], key,
+});
 
 export class ActionVerbs {
   public actionPrompt?: ActionPrompt;
@@ -71,10 +87,10 @@ export class ActionVerbs {
     // Meditando, nenhum balão: o "Levantar" do descanso mentiria (o Z ali é o fôlego).
     if (this.host.camp.meditation.active) return null;
     // O seixo na mão: o Z joga (e só isso; o X desiste).
-    if (this.host.camp.skipping.aiming) return { view: { rows: [{ label: t('actions.throw'), key: 'hand' }] }, at: hero };
+    if (this.host.camp.skipping.aiming) return { view: { rows: [actionRow('throw', 'hand')] }, at: hero };
     if (!this.host.actions.canAct()) return null;
     // Dormindo não há "Levantar": o sono acaba sozinho, de manhã (Resting.canGetUp).
-    if (this.host.camp.rest.isResting) return this.host.camp.rest.canGetUp ? { view: { rows: [{ label: t('actions.getUp'), key: 'hand' }] }, at: hero } : null;
+    if (this.host.camp.rest.isResting) return this.host.camp.rest.canGetUp ? { view: { rows: [actionRow('getUp', 'hand')] }, at: hero } : null;
     const front = this.facingTile();
     const reach = this.host.actions.reachesFront(front);
     const under = this.host.hand.handOfferUnderfoot();
@@ -84,7 +100,7 @@ export class ActionVerbs {
       const held = this.host.heldItem;
       // Só material sobre material troca: ferramenta vai para as guardadas (ver Inventory.fits).
       const swaps = held !== 'none' && !this.host.inventory.fits(kind);
-      rows.push({ label: t(swaps ? 'actions.swap' : 'actions.take'), key: 'hand' });
+      rows.push(actionRow(swaps ? 'swap' : 'take', 'hand'));
       icons = { ground: ITEM_VISUAL_2D[kind], held: swaps ? ITEM_VISUAL_2D[held] : undefined };
     };
     if (under) {
@@ -92,8 +108,8 @@ export class ActionVerbs {
     } else if (reach) {
       const verb = this.handVerbAt(front.x, front.y) ?? this.toolFor(front.x, front.y, 'hand')?.verb ?? null;
       // "Colocar minério de ferro": no forno o verbo leva o nome do que entra (pedido do autor)
-      if (verb === 'feed') rows.push({ label: `${t('actions.feed')} ${t(`items.name.${this.host.heldItem}`).toLowerCase()}`, key: 'hand' });
-      else if (verb) rows.push({ label: t(`actions.${verb}`), key: 'hand' });
+      if (verb === 'feed') rows.push({ ...actionRow('feed', 'hand'), label: `${t('actions.feed')} ${t(`items.name.${this.host.heldItem}`).toLowerCase()}` });
+      else if (verb) rows.push(actionRow(verb, 'hand'));
       else {
         const there = this.host.itemManager?.kindAt(front.x, front.y);
         const held = this.host.heldItem;
@@ -106,7 +122,7 @@ export class ActionVerbs {
     // De pé numa cova rachada, o X cava ali mesmo quando a frente não pede nada (ItemUseGround.digUnderfoot).
     const digHere = !ahead && this.canDigUnderfoot(hero);
     const use = ahead ?? (digHere ? 'dig' : null);
-    if (use) rows.push({ label: t(`actions.${use}`), key: 'use' });
+    if (use) rows.push(actionRow(use, 'use'));
     if (rows.length === 0) return null;
     return { view: { rows, ...icons }, at: under || digHere || front.y > hero.y ? hero : front };
   }

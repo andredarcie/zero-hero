@@ -1,0 +1,539 @@
+{
+  "wizard.intro": [
+    "Espada|Concluído|Herói|Ir|Trilha",
+    "Colocar|Espada|Em seguida|Espada fincada",
+    "Herói|Entregar|Amizade|Em seguida|Jardim aberto",
+    "Lago|Ir|Acampamento / Descansar",
+    "Sentar|Respirar|Em seguida|Descansar",
+    "Controle|Falar|Colher / Controle|Usar"
+  ],
+  "wizard.guide": [
+    "Espada fincada|Concluído",
+    "Herói|Ir|Trilha"
+  ],
+  "wizard.again": [
+    "Noite|Esperar|Dia|Herói|Trilha"
+  ],
+  "wizard.gate": [
+    "Jardim aberto|Ir|Fogueira"
+  ],
+  "wizard.after": [
+    "Sentar|Respirar|Concluído"
+  ],
+  "wizard.tent": [
+    "Espada fincada|Concluído",
+    "Herói|Ir|Trilha",
+    "Lago|Ir|Acampamento / Descansar"
+  ],
+  "npc.wizard.lines": [
+    "Espada fincada|Concluído",
+    "Herói|Ir|Trilha"
+  ],
+  "npc.radiationSuit.lines": [
+    "Olhar|Cogumelo|Mycelium",
+    "Colher|Cogumelo*4",
+    "Faca|Cortar|Cogumelo|Em seguida|Limpar"
+  ],
+  "npc.radiationSuitDone.lines": [
+    "Cogumelo*4|Concluído / Água|Esperar|Em seguida|Cova|Pedra",
+    "Amanita|Evitar|Comer"
+  ],
+  "npc.radiationSuitAll": [
+    "Cogumelo*8|Concluído|Obrigado"
+  ],
+  "npc.radiationSuitTea": [
+    "Olhar|Cesta|Cogumelo mítico",
+    "Cogumelo mítico|Mycelium|Juntar|Água|Pedra|Árvore seca",
+    "Cogumelo mítico|Juntar|Água|Fogo|Esperar|Chá"
+  ],
+  "npc.radiationSuitTeaDrink": [
+    "Chá|Beber|Respirar",
+    "Esperar|Sentar|Amizade"
+  ],
+  "npc.radiationSuitTeaAfter": [
+    "Olhar|Mycelium|Árvore seca|Pedra|Colher",
+    "Lago|Trilha|Em seguida|Mar",
+    "Herói|Escudo|Colocar|Olhar|Mycelium"
+  ],
+  "npc.radiationSuitHint.porcini": [
+    "Ir@180|Olhar|Porcini|Faca|Cortar"
+  ],
+  "npc.radiationSuitHint.morel": [
+    "Ir@270|Ilha|Galho*2|Juntar|Ponte|Morchela"
+  ],
+  "npc.radiationSuitHint.puffball": [
+    "Ir@315|Mato|Bola branca / Mato|Foice|Alternativa|Fogo"
+  ],
+  "npc.radiationSuitHint.inkCap": [
+    "Ir@270|Árvore seca|Fogo|Em seguida|Chapéu-de-tinta"
+  ],
+  "npc.radiationSuitHint.chanterelle": [
+    "Ir@270|Pedra|Colocar|Lava|Em seguida|Trilha|Cantharelo"
+  ],
+  "npc.radiationSuitHint.flyAgaric": [
+    "Ir@225|Lava|Pedra|Machado|Amanita / Amanita|Evitar|Comer"
+  ],
+  "npc.radiationSuitHint.oyster": [
+    "Ir|Flor|Árvore seca|Ostra"
+  ],
+  "npc.radiationSuitHint.jackOLantern": [
+    "Nave|Ir@180|Noite|Cogumelo-lanterna / Cogumelo-lanterna|Evitar|Comer"
+  ],
+  "finds.door.radiationSuit": [
+    "Casa|Evitar|Ir|Sentar|Chá"
+  ],
+  "npc.painter.lines": [
+    "Pá|Terra rachada|Em seguida|Cova",
+    "Pá|Terra rachada|Em seguida|Olhar|Baú"
+  ],
+  "npc.painterDone.lines": [
+    "Quadro|Tinta|Neve|Em seguida|Dia",
+    "Criar|Pincel|Quadro|Obrigado"
+  ],
+  "npc.painterStep.dig": [
+    "Pá|Terra rachada|Cova*n"
+  ],
+  "npc.painterStep.seeds": [
+    "Cova*4|Concluído / Semente*1|Colocar|Cova"
+  ],
+  "npc.painterStep.sow": [
+    "Semente*n|Colocar|Cova"
+  ],
+  "npc.painterStep.bucket": [
+    "Balde|Ir@180|Lago|Colher|Água",
+    "Balde|Água|Entregar|Semente*4"
+  ],
+  "npc.painterStep.water": [
+    "Balde|Água|Semente*n"
+  ],
+  "npc.painterStep.wait": [
+    "Esperar|Alternativa|Descansar|Em seguida|Flor"
+  ],
+  "npc.painterStep.harvest": [
+    "Colher|Flor*4 / Flor*4|Entregar|Bancada"
+  ],
+  "npc.painterStep.bring": [
+    "Flor|Entregar|Bancada|Em seguida|Tinta"
+  ],
+  "npc.painterStep.easel": [
+    "Pincel|Usar|Quadro"
+  ],
+  "npc.painterMake.intro": [
+    "Flor|Olhar|Em seguida|Tinta"
+  ],
+  "npc.painterMake.urucum": [
+    "Urucum|Juntar|Água|Em seguida|Tinta"
+  ],
+  "npc.painterMake.anil": [
+    "Anil|Esperar|Em seguida|Tinta"
+  ],
+  "npc.painterMake.curcuma": [
+    "Cúrcuma|Secar|Pedra|Tinta"
+  ],
+  "npc.painterMake.garanca": [
+    "Garança|Pedra|Fogo|Tinta"
+  ],
+  "npc.painterMake.binder": [
+    "Pedra-ume|Juntar|Goma|Em seguida|Tinta"
+  ],
+  "npc.painterMake.brush": [
+    "Tinta|Obrigado|Entregar|Pincel",
+    "Pincel|Criar|Quadro"
+  ],
+  "npc.painterReview.form.sparse": [
+    "Quadro|Pincel*1|Olhar"
+  ],
+  "npc.painterReview.form.middle": [
+    "Quadro|Olhar|Concluído"
+  ],
+  "npc.painterReview.form.full": [
+    "Quadro|Água|Tinta"
+  ],
+  "npc.painterReview.color.all": [
+    "Tinta*4|Obrigado"
+  ],
+  "npc.painterReview.color.urucum": [
+    "Urucum|Tinta|Dia"
+  ],
+  "npc.painterReview.color.anil": [
+    "Anil|Tinta|Água"
+  ],
+  "npc.painterReview.color.curcuma": [
+    "Cúrcuma|Tinta|Fogo"
+  ],
+  "npc.painterReview.color.garanca": [
+    "Garança|Tinta|Obrigado"
+  ],
+  "npc.painterReview.thanks": [
+    "Pincel|Amizade|Quadro|Obrigado",
+    "Quadro|Colocar|Casa|Obrigado"
+  ],
+  "finds.door.painter": [
+    "Casa|Tinta|Secar|Sentar|Chá"
+  ],
+  "npc.businessMan.lines": [
+    "Evitar|Moeda|Em seguida|Machado",
+    "Árvore seca|Machado|Cortar|Galho|Entregar",
+    "Galho|Colocar|Cepo|Machado|Cortar|Lenha rachada",
+    "Galho*2|Em seguida|Lenha rachada|Colocar|Fogueira"
+  ],
+  "npc.businessManDone.lines": [
+    "Fogueira|Fumaça|Respirar",
+    "Telescópio|Astro|Fogueira|Amizade / Entregar|Machado"
+  ],
+  "npc.businessManStep.gather": [
+    "Árvore seca|Machado|Cortar|Galho|Cepo|Lenha rachada*n"
+  ],
+  "npc.businessManStep.block": [
+    "Galho|Colocar|Cepo",
+    "Machado|Cortar|Galho|Lenha rachada|Colocar|Fogueira"
+  ],
+  "npc.businessManStep.ready": [
+    "Lenha rachada*2|Concluído / Acender|Fogueira"
+  ],
+  "npc.businessManStep.light": [
+    "Acender|Fogueira"
+  ],
+  "npc.businessManNight.split.clean": [
+    "Machado|Lenha rachada|Concluído"
+  ],
+  "npc.businessManNight.split.rough": [
+    "Lenha rachada|Concluído|Obrigado"
+  ],
+  "npc.businessManNight.fire.first": [
+    "Acender|Fogueira|Concluído"
+  ],
+  "npc.businessManNight.fire.worked": [
+    "Esperar|Acender|Fogueira|Concluído"
+  ],
+  "npc.businessManNight.story": [
+    "Sentar|Olhar|Fogueira|Amizade",
+    "Colocar|Lenha rachada|Fogo|Respirar"
+  ],
+  "npc.businessManNight.farewell": [
+    "Fogueira|Respirar|Noite|Amizade"
+  ],
+  "finds.door.businessMan": [
+    "Portão|Evitar|Ir|Sentar|Chá|Amizade"
+  ],
+  "npc.astronaut.lines": [
+    "Nave|Algo falta|Casa",
+    "Telescópio|Olhar|Astro|Em seguida|Nave",
+    "Telescópio|Algo falta|Tripé|Lente",
+    "Picareta|Colher|Minério|Em seguida|Entregar|Barra de ferro"
+  ],
+  "npc.astronautDone.lines": [
+    "Noite|Planalto|Telescópio|Olhar|Astro",
+    "Fogueira|Amizade|Telescópio",
+    "Dia|Noite|Esperar|Amizade"
+  ],
+  "npc.astronautHint.ore": [
+    "Ir@180|Lava / Pedra|Colocar|Lava|Em seguida|Trilha",
+    "Picareta|Olhar|Minério|Carvão",
+    "Entregar|Minério|Juntar|Carvão|Forno"
+  ],
+  "npc.astronautHint.bloom": [
+    "Minério|Juntar|Carvão|Forno|Em seguida|Esponja de ferro"
+  ],
+  "npc.astronautHint.iron": [
+    "Esponja de ferro|Bigorna|Martelo|Em seguida|Barra de ferro"
+  ],
+  "npc.astronautStep.tripod": [
+    "Barra de ferro|Em seguida|Tripé / Algo falta|Lente",
+    "Praia|Areia|Juntar|Cinza|Forno|Em seguida|Vidro"
+  ],
+  "npc.astronautStep.wait": [
+    "Areia|Juntar|Cinza|Forno|Em seguida|Vidro"
+  ],
+  "npc.astronautStep.polish": [
+    "Vidro|Pedra|Pedra-ume|Em seguida|Lente",
+    "Roda de polir|Lente|Olhar"
+  ],
+  "npc.astronautStep.carry": [
+    "Lente|Juntar|Tripé|Em seguida|Telescópio",
+    "Telescópio|Ir@135|Planalto|Colocar"
+  ],
+  "npc.astronautStep.night": [
+    "Esperar|Noite|Usar|Telescópio|Olhar|Astro"
+  ],
+  "npc.astronautStep.reunion": [
+    "Olhar|Fogueira|Marshmallow|Amizade"
+  ],
+  "npc.astronautStep.goodbye": [
+    "Nave|Astro|Amizade|Obrigado"
+  ],
+  "npc.astronautStep.farewell": [
+    "Astro*4|Concluído|Obrigado",
+    "Astro|Trilha|Olhar",
+    "Descansar|Em seguida|Noite|Constelação"
+  ],
+  "npc.astronautStep.anvil": [
+    "Bigorna|Martelo|Barra de ferro|Em seguida|Tripé"
+  ],
+  "finds.door.astronaut": [
+    "Sentar|Olhar|Nave|Chá"
+  ],
+  "death.visit": [
+    "Herói|Descansar / Caveira|Falar|Herói / Noite*2|Caveira|Ir|Acampamento",
+    "Noite*3|Caveira|Entregar|Presente / Presente|Colocar|Acampamento"
+  ],
+  "death.visit2": [
+    "Camelo|Carga|Ir|Trilha",
+    "Camelo|Em seguida|Leão / Leão|Portão|Em seguida|Portão quebrado",
+    "Dia|Noite|Repetir|Dia|Noite / Herói|Repetir|Pergunta",
+    "Evitar|Alternativa|Concluído / Herói|Descansar"
+  ],
+  "death.visit3": [
+    "Noite*3 / Leão|Em seguida|Criança",
+    "Criança|Semente|Em seguida|Flor / Criança|Criar|Trilha",
+    "Dia|Noite|Repetir|Obrigado",
+    "Caveira|Entregar|Foice / Foice|Cortar|Mato / Acampamento|Brotar",
+    "Herói|Criar|Astro / Herói|Descansar / Caveira|Ir"
+  ],
+  "garden.key": [
+    "Amizade|Entregar|Chave|Em seguida|Jardim aberto"
+  ],
+  "ending.lines": [
+    "Marshmallow|Fogueira / Espada fincada|Herói|Criar",
+    "Fogueira|Amizade|Caveira|Ir",
+    "Evitar|Ir|Sentar|Respirar"
+  ],
+  "ending.afterword": [
+    "Concluído|Alternativa|Ir|Trilha"
+  ],
+  "ending.epigraph": [
+    "Herói|Trilha|Criar"
+  ],
+  "ending.theEnd": [
+    "Concluído"
+  ],
+  "ending.credits": [
+    "Herói",
+    "Criar",
+    "Pessoa|Desenhar",
+    "Amizade",
+    "Cogumelo",
+    "Pincel",
+    "Machado",
+    "Telescópio",
+    "Respirar",
+    "Controle|Concluído",
+    "Pessoa",
+    "Pessoa",
+    "Pessoa",
+    "Pessoa",
+    "Pessoa",
+    "Obrigado"
+  ],
+  "finds.helmet": [
+    "Capacete|Brotar|Flor"
+  ],
+  "finds.bottle": [
+    "Garrafa|Ir|Amizade"
+  ],
+  "finds.sword": [
+    "Espada|Dia|Em seguida|Espada fincada|Herói|Criar"
+  ],
+  "finds.smithy": [
+    "Casa vazia|Bigorna|Forno|Esperar"
+  ],
+  "finds.sign": [
+    "Jardim|Portão|Evitar|Ir"
+  ],
+  "finds.signOpen": [
+    "Jardim|Portão|Evitar|Ir",
+    "Jardim aberto|Ir"
+  ],
+  "finds.door.empty": [
+    "Casa vazia|Sentar|Descansar"
+  ],
+  "camp.ring": [
+    "Pedra|Fogueira|Esperar"
+  ],
+  "camp.rack": [
+    "Cogumelo|Secar|Vento"
+  ],
+  "camp.easel": [
+    "Quadro|Tinta"
+  ],
+  "camp.woodpile": [
+    "Lenha rachada|Secar|Fogueira"
+  ],
+  "camp.chart": [
+    "Constelação|Olhar"
+  ],
+  "camp.tubEmpty": [
+    "Algo falta|Tinta|Colher|Flor"
+  ],
+  "cat.barrel": [
+    "Gato|Barril|Dia|Descansar"
+  ],
+  "npc.blackCat.lines": [
+    "Herói|Ir|Dia|Gato|Descansar"
+  ],
+  "cat.talk.1": [
+    "Herói|Ir|Dia|Gato|Descansar"
+  ],
+  "cat.talk.2": [
+    "Gato|Olhar|Rato|Noite"
+  ],
+  "cat.talk.3": [
+    "Pessoa|Beber|Água|Evitar|Balde"
+  ],
+  "cat.talk.4": [
+    "Herói|Colocar|Escudo|Respirar"
+  ],
+  "cat.talk.5": [
+    "Gato|Trilha|Amizade"
+  ],
+  "cat.talk.6": [
+    "Gato|Obrigado|Alternativa|Evitar"
+  ],
+  "cat.talk.7": [
+    "Dia|Lanterna|Olhar|Herói|Algo falta"
+  ],
+  "cat.talk.8": [
+    "Herói|Evitar|Espada|Pessoa"
+  ],
+  "cat.talk.9": [
+    "Estátua|Entregar|Comer|Esperar|Respirar"
+  ],
+  "cat.talk.10": [
+    "Pessoa|Alternativa|Galinha|Olhar"
+  ],
+  "cat.talk.11": [
+    "Gato|Esperar|Concluído"
+  ],
+  "cat.talk.12": [
+    "Machado|Fogueira|Respirar|Amizade"
+  ],
+  "npc.salesman.lines": [
+    "Amizade|Algo falta|Água",
+    "Entregar|Balde|Ir@180|Lago",
+    "Balde|Água|Brotar|Alternativa|Evitar|Fogo",
+    "Falar|Amizade"
+  ],
+  "npc.poet.lines": [
+    "Árvore seca|Vento|Olhar",
+    "Machado|Cortar|Árvore seca",
+    "Cortar|Mato|Em seguida|Dia",
+    "Cortar|Entregar|Galho"
+  ],
+  "fungi.thanks": [
+    "Cogumelo|Obrigado"
+  ],
+  "fungi.species.porcini.curiosity": [
+    "Porcini|Árvore seca|Mycelium"
+  ],
+  "fungi.species.morel.curiosity": [
+    "Morchela|Fogo|Árvore seca"
+  ],
+  "fungi.species.puffball.curiosity": [
+    "Bola branca|Vento|Semente"
+  ],
+  "fungi.species.inkCap.curiosity": [
+    "Chapéu-de-tinta|Água|Tinta"
+  ],
+  "fungi.species.chanterelle.curiosity": [
+    "Cantharelo|Mycelium|Árvore seca"
+  ],
+  "fungi.species.flyAgaric.curiosity": [
+    "Amanita|Evitar|Comer"
+  ],
+  "fungi.species.oyster.curiosity": [
+    "Ostra|Árvore seca|Mycelium"
+  ],
+  "fungi.species.jackOLantern.curiosity": [
+    "Cogumelo-lanterna|Noite|Evitar|Comer"
+  ],
+  "minigame.meditation.breath": [
+    "Usar|Respirar|Esperar"
+  ],
+  "minigame.meditation.notice": [
+    "Olhar|Em seguida|Respirar"
+  ],
+  "minigame.forage.cut": [
+    "Olhar|Faca|Cortar|Cogumelo"
+  ],
+  "minigame.forage.clean": [
+    "Limpar|Cogumelo|Concluído"
+  ],
+  "minigame.sketch.draw": [
+    "Desenhar|Olhar|Esperar"
+  ],
+  "minigame.sketch.done": [
+    "Quadro|Colocar|Livro|Concluído"
+  ],
+  "minigame.card": [
+    "Em seguida"
+  ],
+  "minigame.split.aim": [
+    "Olhar|Galho|Machado"
+  ],
+  "minigame.split.force": [
+    "Olhar|Machado|Lenha rachada"
+  ],
+  "minigame.fire.strike": [
+    "Usar|Pedra*2|Acender"
+  ],
+  "minigame.fire.blow": [
+    "Respirar|Fogo|Fogueira"
+  ],
+  "minigame.lens": [
+    "Usar|Roda de polir|Lente"
+  ],
+  "minigame.sky": [
+    "Mover|Telescópio|Olhar|Astro"
+  ],
+  "minigame.paint": [
+    "Usar|Pincel|Quadro"
+  ],
+  "controls.hint": [
+    "Mover|Falar|Colher|Usar"
+  ],
+  "controls.touchHint": [
+    "Mover|Falar|Colher|Usar"
+  ],
+  "controls.skipIntro": [
+    "Em seguida"
+  ],
+  "controls.skipIntroTouch": [
+    "Em seguida"
+  ],
+  "seasons.spring": [
+    "Flor|Dia"
+  ],
+  "seasons.summer": [
+    "Dia|Água"
+  ],
+  "seasons.autumn": [
+    "Folha|Vento"
+  ],
+  "seasons.winter": [
+    "Neve|Noite"
+  ],
+  "fungi.species.porcini.named": [
+    "Porcini"
+  ],
+  "fungi.species.morel.named": [
+    "Morchela"
+  ],
+  "fungi.species.puffball.named": [
+    "Bola branca"
+  ],
+  "fungi.species.inkCap.named": [
+    "Chapéu-de-tinta"
+  ],
+  "fungi.species.chanterelle.named": [
+    "Cantharelo"
+  ],
+  "fungi.species.flyAgaric.named": [
+    "Amanita"
+  ],
+  "fungi.species.oyster.named": [
+    "Ostra"
+  ],
+  "fungi.species.jackOLantern.named": [
+    "Cogumelo-lanterna"
+  ]
+}

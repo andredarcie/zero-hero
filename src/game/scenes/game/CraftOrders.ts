@@ -162,6 +162,7 @@ export class CraftOrders {
     return {
       entries,
       title: t(forno ? 'toolbox.titleFurnace' : 'toolbox.title'),
+      titleGlyph: forno ? 'Forno' : 'Bancada',
       foot: t(forno ? 'toolbox.keysFurnace' : 'toolbox.keys'),
       footTouch: t(forno ? 'toolbox.keysTouchFurnace' : 'toolbox.keysTouch'),
     };

@@ -1,3 +1,4 @@
+import { dyeGlyph, showGlyphs } from '@/game/dialogs/ValleySpeech';
 import { t } from '@/game/i18n/i18n';
 import { withKeyNames } from '@/game/runtime/accessibility';
 import { CAPE_COLORS, DYE_SWATCH, type ClothDye, type ClothTarget } from '@/game/runtime/homeState';
@@ -134,7 +135,7 @@ export class DyeCard {
     paper.style.clipPath = tornEdge(seedOf('dye-tub'), 0.7);
     const title = document.createElement('div');
     title.className = 'zh-dye-title';
-    title.textContent = t('home.tub.title');
+    showGlyphs(title, 'Balde|Tinta', t('home.tub.title'));
     paper.appendChild(title);
     ROWS.forEach((target, row) => {
       const line = document.createElement('div');
@@ -142,7 +143,7 @@ export class DyeCard {
       line.dataset.target = target;
       const label = document.createElement('div');
       label.className = 'zh-dye-label';
-      label.textContent = t(`home.tub.${target}`);
+      showGlyphs(label, target === 'cape' ? 'Herói' : 'Descansar', t(`home.tub.${target}`));
       const swatches = document.createElement('div');
       swatches.className = 'zh-dye-swatches';
       this.view.dyes.forEach((dye) => {
@@ -167,7 +168,7 @@ export class DyeCard {
     name.className = 'zh-dye-name';
     const foot = document.createElement('div');
     foot.className = 'zh-dye-foot';
-    foot.textContent = withKeyNames(t(this.view.touch ? 'home.tub.keysTouch' : 'home.tub.keys'));
+    showGlyphs(foot, 'Mover|Tinta|Usar|Concluído', withKeyNames(t(this.view.touch ? 'home.tub.keysTouch' : 'home.tub.keys')));
     paper.append(name, foot);
     return paper;
   }
@@ -181,8 +182,9 @@ export class DyeCard {
         swatch.toggleAttribute('data-cursor', col === this.col);
       });
     });
-    const name = this.root.querySelector('.zh-dye-name');
-    if (name) name.textContent = t(`home.dye.${this.view.dyes[this.col]}`);
+    const name = this.root.querySelector<HTMLElement>('.zh-dye-name');
+    const dye = this.view.dyes[this.col];
+    if (name) showGlyphs(name, dyeGlyph(dye), t(`home.dye.${dye}`));
   }
 
   private readonly handleKey = (event: KeyboardEvent): void => {

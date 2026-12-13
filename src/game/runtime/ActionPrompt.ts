@@ -1,10 +1,11 @@
 import * as Engine from '@/game/engine';
 
-import { FONT_FAMILY, SCENE_DEPTHS } from '@/game/constants';
+import { SCENE_DEPTHS } from '@/game/constants';
+import { glyphFrame, valleyGlyphTexture } from '@/game/dialogs/ValleySpeech';
 import { keycapTexture } from '@/game/render3d/placementTexture';
 import { getKeyLetter, getTextScale, isReducedMotion } from '@/game/runtime/accessibility';
 import { usingPad } from '@/game/runtime/gamepad';
-import { KEY_BG, KEY_BORDER, KEY_GLYPH } from '@/game/runtime/uiStyle';
+import { KEY_BG, KEY_BORDER } from '@/game/runtime/uiStyle';
 import type { WorldCamera } from '@/game/runtime/WorldCamera';
 
 /**
@@ -18,7 +19,7 @@ import type { WorldCamera } from '@/game/runtime/WorldCamera';
 export type PromptIcon = { readonly texture: string; readonly frame: number };
 
 /** `hand` é o Z (A no toque), e `use` é o X (B no toque). */
-export type PromptRow = { readonly label: string; readonly key: 'hand' | 'use' };
+export type PromptRow = { readonly label: string; readonly key: 'hand' | 'use'; readonly glyph?: string };
 
 export type ActionPromptView = {
   readonly rows: readonly PromptRow[];
@@ -35,7 +36,6 @@ const PAD = 4;
 const TAIL = 3;
 const KEY_H = 13;
 const KEY_W = 11;
-const FONT_ART = 7;
 const MAX_ROWS = 2;
 
 /** As setas da troca, em pixels de arte: uma para cada lado. */
@@ -61,7 +61,7 @@ export class ActionPrompt {
   private readonly heldIcon: Engine.GameObjects.Image;
   private readonly groundIcon: Engine.GameObjects.Image;
   private readonly keys: Engine.GameObjects.Image[] = [];
-  private readonly labels: Engine.GameObjects.Text[] = [];
+  private readonly labels: Engine.GameObjects.Image[] = [];
   private shown: string | null = null;
   private shownRows: readonly string[] = [];
   private laidOutPx = 0;
@@ -74,10 +74,7 @@ export class ActionPrompt {
     this.groundIcon = scene.add.image(0, 0, blank);
     for (let i = 0; i < MAX_ROWS; i += 1) {
       this.keys.push(scene.add.image(0, 0, blank));
-      // A letra acompanha a densidade da tela: com a resolução padrão ela sai borrada num celular.
-      this.labels.push(scene.add.text(0, 0, '', { fontFamily: FONT_FAMILY, color: KEY_GLYPH })
-        .setOrigin(0, 0.5)
-        .setResolution(Math.max(1, Math.ceil(window.devicePixelRatio || 1))));
+      this.labels.push(scene.add.image(0, 0, valleyGlyphTexture));
     }
     this.bubble = scene.add.container(-9999, -9999, [this.plate, this.heldIcon, this.groundIcon, ...this.keys, ...this.labels])
       .setDepth(SCENE_DEPTHS.player + 2)
@@ -142,15 +139,14 @@ export class ActionPrompt {
   private layout(view: ActionPromptView, px: number): void {
     this.laidOutPx = px;
     const rows = view.rows.slice(0, MAX_ROWS);
-    const widths = this.labels.map((label, i) => {
+    this.labels.forEach((label, i) => {
       const row = rows[i];
       label.setVisible(row !== undefined);
       this.keys[i].setVisible(row !== undefined);
-      if (!row) return 0;
-      label.setFontSize(FONT_ART * px).setText(row.label);
-      return Math.ceil(label.width / px);
+      if (!row) return;
+      label.setTexture(valleyGlyphTexture, glyphFrame(row.glyph ?? 'Usar')).setDisplaySize(ICON * px, ICON * px);
     });
-    const labelW = Math.max(...widths);
+    const labelW = ICON;
     const rowW = labelW + GAP + KEY_W;
     const hasIcons = view.ground !== undefined;
     const iconsW = view.held ? ICON + GAP + ARROWS_W + GAP + ICON : ICON;
@@ -178,7 +174,7 @@ export class ActionPrompt {
     const rowLeft = -(rowW / 2) * px;
     rows.forEach((row, i) => {
       const cy = top + (PAD + iconsH + i * (KEY_H + GAP) + KEY_H / 2) * px;
-      this.labels[i].setPosition(rowLeft, cy);
+      this.labels[i].setPosition(rowLeft + labelW * px / 2, cy);
       this.keys[i]
         .setTexture(keycapTexture(this.scene, this.letterOf(row.key)))
         .setScale(px)

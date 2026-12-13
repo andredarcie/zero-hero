@@ -55,6 +55,7 @@ export interface GameDebugState {
   heroScale: number;
   levelName: string;
   dialogOpen: boolean;
+  dialogGlyphs?: string[];
   itemGetOpen: boolean;
   /** Uma cena sem controle (a abertura, o fim) esta tocando. */
   cutsceneActive: boolean;

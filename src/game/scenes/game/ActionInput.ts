@@ -73,7 +73,7 @@ export class ActionInput {
     this.controlsHint?.destroy();
     const touch = isTouchDevice() && !usingPad();
     this.controlsHint = new ControlsHint(
-      t(touch ? 'controls.touchHint' : 'controls.hint'), touch ? 8000 : 6500, touch,
+      touch ? 'controls.touchHint' : 'controls.hint', touch ? 8000 : 6500, touch,
     );
   }
 

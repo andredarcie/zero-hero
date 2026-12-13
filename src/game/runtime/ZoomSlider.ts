@@ -1,4 +1,5 @@
 import { t } from '@/game/i18n/i18n';
+import { showGlyphs } from '@/game/dialogs/ValleySpeech';
 import { getCameraZoom, setCameraZoom, ZOOM_MAX, ZOOM_MIN, ZOOM_STEP } from '@/game/runtime/graphicsSettings';
 import { KEY_BORDER, KEY_GLYPH, PIXEL_FONT, pixelFrame } from '@/game/runtime/uiStyle';
 
@@ -140,7 +141,7 @@ export class ZoomSlider {
       const done = cb.onDone;
       this.ok = this.makeButton('', t('hud.zoomDone'), done);
       this.ok.className = 'zh-zoom-ok';
-      this.ok.textContent = t('hud.zoomDone');
+      showGlyphs(this.ok, 'Concluído', t('hud.zoomDone'));
       this.root.appendChild(this.ok);
     }
     document.body.appendChild(this.root);

@@ -4,7 +4,6 @@
 import { CHUNK_COLUMNS, CHUNK_ROWS, MOONFLOWER_LIGHT_TILES, TREE_UPPER_FRAMES } from '@/game/constants';
 import { getTimeOfDay, isNightTime } from '@/game/runtime/timeOfDay';
 import { SEASON_LEAVES } from '@/game/runtime/seasons';
-import { t } from '@/game/i18n/i18n';
 import { FX_DOT_TEXTURE } from '@/game/render3d/World3D';
 import { BUTTERFLY_TEXTURE, LEAF_TEXTURE } from '@/game/render3d/cozyTextures';
 import { isTouchDevice } from '@/game/runtime/PauseMenu';
@@ -280,7 +279,7 @@ export class ValleyLife {
     this.host.valley.shownSeason = weather.season;
     if (this.host.cutsceneActive || this.host.dialog.dialogOpen) return;
     this.host.actions.controlsHint?.destroy();
-    this.host.actions.controlsHint = new ControlsHint(t(`seasons.${weather.season}`), 3200, isTouchDevice());
+    this.host.actions.controlsHint = new ControlsHint(`seasons.${weather.season}`, 3200, isTouchDevice());
     this.host.save.persistAdventure();
   }
 

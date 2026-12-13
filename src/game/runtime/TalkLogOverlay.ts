@@ -1,8 +1,8 @@
-import { t } from '@/game/i18n/i18n';
+import { symbolsForLine, t } from '@/game/i18n/i18n';
+import { glyphPageLabel, glyphPages, showGlyphs } from '@/game/dialogs/ValleySpeech';
 import { getTextScale } from '@/game/runtime/accessibility';
 import { isTouchDevice } from '@/game/runtime/PauseMenu';
 import { PARCHMENT_ON, WOOD_PANEL, WOOD_TITLE, WOOD_WELL } from '@/game/runtime/uiStyle';
-import { EMPHASIS, VERSE_INDENT_EM, isIndentedVerse } from './poemLayout';
 import { talkPeople, type TalkEntry, type TalkLine } from './talkLog';
 
 /**
@@ -21,7 +21,6 @@ const STYLE_ID = 'zh-talk-style';
 /** O quanto uma seta rola, em px. */
 const STEP_PX = 64;
 /** O recuo pendurado do verso que não coube numa linha (como nos livros), em em. */
-const HANG_EM = 1.6;
 const BACK_CODES: ReadonlySet<string> = new Set(['Escape', 'Backspace', 'KeyX', 'KeyK']);
 
 const CSS = `
@@ -76,9 +75,6 @@ const CSS = `
 }
 #${ROOT_ID} .zh-talk-line { margin: 0 0 0.75em; line-height: 1.42; color: #f3ecdc; }
 #${ROOT_ID} .zh-talk-line.zh-narr { font-style: italic; color: #c9d2e3; }
-#${ROOT_ID} .zh-talk-verse { padding-left: ${HANG_EM}em; text-indent: -${HANG_EM}em; }
-#${ROOT_ID} .zh-talk-verse.zh-rhyme { padding-left: ${HANG_EM + VERSE_INDENT_EM}em; }
-#${ROOT_ID} .zh-talk-em { color: #ffd36b; font-weight: 700; }
 #${ROOT_ID} .zh-talk-empty { margin: 2em auto; max-width: 26em; text-align: center; color: #cfc6ad; line-height: 1.5; }
 #${ROOT_ID} .zh-talk-foot { flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; }
 #${ROOT_ID} .zh-talk-hint { flex: 1 1 260px; min-width: 0; color: #a89c7e; font-size: max(18px, 0.92em); line-height: 1.25; }
@@ -137,7 +133,7 @@ export class TalkLogOverlay {
     panel.className = 'zh-talk-panel';
     const title = document.createElement('h1');
     title.id = 'zh-talk-title';
-    title.textContent = t('talks.title');
+    showGlyphs(title, 'Livro|Falar', t('talks.title'));
     this.chipsEl = document.createElement('div');
     this.chipsEl.className = 'zh-talk-chips';
     this.list = document.createElement('div');
@@ -148,11 +144,11 @@ export class TalkLogOverlay {
     foot.className = 'zh-talk-foot';
     const hint = document.createElement('span');
     hint.className = 'zh-talk-hint';
-    hint.textContent = t(isTouchDevice() ? 'talks.hintTouch' : 'talks.hint');
+    showGlyphs(hint, 'Mover|Olhar|Falar', t(isTouchDevice() ? 'talks.hintTouch' : 'talks.hint'));
     const back = document.createElement('button');
     back.type = 'button';
     back.className = 'zh-talk-back';
-    back.textContent = t('talks.back');
+    showGlyphs(back, 'Ir@180', t('talks.back'));
     back.addEventListener('click', () => this.close());
     foot.append(hint, back);
     panel.append(title, this.chipsEl, this.list, foot);
@@ -202,7 +198,7 @@ export class TalkLogOverlay {
     if (shown.length === 0) {
       const empty = document.createElement('p');
       empty.className = 'zh-talk-empty';
-      empty.textContent = t('talks.empty');
+      showGlyphs(empty, 'Falar|Algo falta', t('talks.empty'));
       this.list.appendChild(empty);
       return;
     }
@@ -212,7 +208,8 @@ export class TalkLogOverlay {
         day = entry.day;
         const head = document.createElement('div');
         head.className = 'zh-talk-day';
-        head.textContent = t('talks.day').replace('{n}', String(day + 1));
+        showGlyphs(head, 'Dia', t('talks.day').replace('{n}', String(day + 1)));
+        head.append(String(day + 1));
         this.list.appendChild(head);
       }
       this.list.appendChild(this.renderEntry(entry));
@@ -229,7 +226,10 @@ export class TalkLogOverlay {
       const chip = document.createElement('button');
       chip.type = 'button';
       chip.className = o.who === this.filter ? 'zh-talk-chip is-on' : 'zh-talk-chip';
-      chip.textContent = o.label;
+      chip.setAttribute('aria-label', o.label);
+      const entry = this.entries.find((candidate) => candidate.who === o.who);
+      if (entry) this.paintPortrait(chip, entry);
+      else showGlyphs(chip, 'Amizade', o.label);
       chip.setAttribute('aria-pressed', String(o.who === this.filter));
       if (o.color) chip.style.setProperty('--who', o.color);
       chip.addEventListener('click', () => this.setFilter(o.who));
@@ -244,41 +244,33 @@ export class TalkLogOverlay {
     box.style.setProperty('--who', entry.color);
     const who = document.createElement('h2');
     who.className = 'zh-talk-who';
+    who.setAttribute('aria-label', entry.who);
+    this.paintPortrait(who, entry);
+    box.appendChild(who);
+    for (const line of entry.lines) box.append(...this.renderLine(line));
+    return box;
+  }
+
+  private paintPortrait(target: HTMLElement, entry: TalkEntry): void {
     const url = this.portraitOf(entry);
     if (url) {
       const img = document.createElement('img');
       img.src = url;
       img.alt = '';
-      who.appendChild(img);
+      img.style.cssText = 'width:1.6em;height:1.6em;object-fit:contain;image-rendering:pixelated';
+      target.appendChild(img);
+    } else {
+      showGlyphs(target, 'Pessoa', entry.who);
     }
-    who.appendChild(document.createTextNode(entry.who));
-    box.appendChild(who);
-    for (const line of entry.lines) box.appendChild(this.renderLine(line));
-    return box;
   }
 
-  /** Uma fala: uma estrofe, um verso por linha, os que rimam recuados, o nome da coisa em dourado. */
-  private renderLine(line: TalkLine): HTMLElement {
-    const el = document.createElement('div');
-    el.className = line.speaker === 'narrator' ? 'zh-talk-line zh-narr' : 'zh-talk-line';
-    const verses = line.text.split('\n');
-    verses.forEach((verse, row) => {
-      const v = document.createElement('div');
-      v.className = isIndentedVerse(verses.length, row) ? 'zh-talk-verse zh-rhyme' : 'zh-talk-verse';
-      verse.split(' ').forEach((word, i) => {
-        if (i > 0) v.appendChild(document.createTextNode(' '));
-        if (EMPHASIS.test(word.replace(/[^\p{L}]/gu, ''))) {
-          const em = document.createElement('span');
-          em.className = 'zh-talk-em';
-          em.textContent = word;
-          v.appendChild(em);
-        } else {
-          v.appendChild(document.createTextNode(word));
-        }
-      });
-      el.appendChild(v);
+  private renderLine(line: TalkLine): HTMLElement[] {
+    return glyphPages(symbolsForLine(line)).map((page, index) => {
+      const el = document.createElement('div');
+      el.className = line.speaker === 'narrator' ? 'zh-talk-line zh-narr' : 'zh-talk-line';
+      showGlyphs(el, page, glyphPageLabel(page, line.text, index));
+      return el;
     });
-    return el;
   }
 
   private portraitOf(entry: TalkEntry): string | null {

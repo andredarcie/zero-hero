@@ -3,7 +3,7 @@
 
 import type { DialogScript, DialogVoice } from '@/game/dialogs/NpcDialogs';
 import type { HeldItemKind } from '@/game/entities/ItemPickup';
-import { t, tLines, type I18nLine } from '@/game/i18n/i18n';
+import { symbolLine, tLines, type I18nLine } from '@/game/i18n/i18n';
 import { isMushroomKind } from '@/game/fungi/fungi';
 import { DialogOverlay } from '@/game/runtime/DialogOverlay';
 import { adventureState } from '@/game/runtime/adventureState';
@@ -111,10 +111,10 @@ export class NpcDialog {
     // depois uma curiosidade daquela espécie; o obrigado fecha. Tudo antes do resto da conversa.
     const named = (kinds: readonly HeldItemKind[]): I18nLine[] => [
       ...kinds.flatMap((k): I18nLine[] => [
-        { speaker: 'npc', text: t(`fungi.species.${k}.named`) },
-        { speaker: 'npc', text: t(`fungi.species.${k}.curiosity`) },
+        symbolLine(`fungi.species.${k}.named`),
+        symbolLine(`fungi.species.${k}.curiosity`),
       ]),
-      { speaker: 'npc', text: t('fungi.thanks') },
+      symbolLine('fungi.thanks'),
     ];
     if (delivery && isMushroomKind(delivery.kind)) script = { ...script, lines: [...named([delivery.kind]), ...script.lines] };
     if (basket) script = { ...script, lines: [...named(basket.kinds), ...script.lines] };
@@ -250,6 +250,8 @@ export class NpcDialog {
     // calados (`canAct`), então o que sobra deles é o pedaço que espia ao lado da caixa: saem
     // de cena junto, como saem quando a bolsa abre.
     this.host.actions.actionButtons?.setVisible(false);
+    this.host.actions.controlsHint?.destroy();
+    this.host.actions.controlsHint = undefined;
     // Pan so the hero + NPC sit centered on the stage ABOVE the box.
     this.dialogNpcWorld = npcWorld;
     this.host.dialogCam.startDialogCameraShift(npcWorld);
@@ -264,7 +266,6 @@ export class NpcDialog {
       this.host.actions.actionButtons?.setVisible(true);
       this.host.dialogCam.endDialogCameraShift();
       getSoundManager().music.fadeMusicIn();
-      // As falas lidas nesta conversa entram no save (runtime/readLines): da próxima vez, aparecem de uma vez.
       if (this.host.adventure) this.host.save.persistAdventure();
       onClosed?.();
     }, voice, this.dialogSpeaker ?? (npcWorld && this.host.npcManager?.bodyAt(npcWorld.worldX, npcWorld.worldY)) ?? this.host.intro.wizardStandIn);

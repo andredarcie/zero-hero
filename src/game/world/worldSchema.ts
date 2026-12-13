@@ -127,7 +127,7 @@ export type WorldProp = {
   dir?: PropDir;
 };
 
-export type WorldDialogLine = { speaker: 'npc' | 'narrator'; text: string };
+export type WorldDialogLine = { speaker: 'npc' | 'narrator'; text: string; symbols?: string };
 
 // Folds NPC_DIALOGS + DIALOG_VOICES into one editable record per NPC.
 export type WorldDialog = {

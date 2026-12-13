@@ -1,4 +1,5 @@
 import { DYE_COLORS, DYE_KINDS, type DyeKind } from '@/game/quests/dyePlants';
+import { dyeGlyph, glyphSprite, showGlyphs } from '@/game/dialogs/ValleySpeech';
 import { t } from '@/game/i18n/i18n';
 import { MinigameCaption } from '@/game/runtime/MinigameCaption';
 import { PaintKeyBrush } from '@/game/runtime/PaintKeyBrush';
@@ -148,9 +149,8 @@ export class PaintingOverlay {
       pot.dataset.color = kind;
       const swatch = document.createElement('i');
       swatch.style.background = DYE_COLORS[kind];
-      const name = document.createElement('span');
-      name.textContent = t(`fungi.dye.${kind}`);
-      pot.append(swatch, name);
+      pot.setAttribute('aria-label', t(`fungi.dye.${kind}`));
+      pot.append(swatch, glyphSprite(dyeGlyph(kind)));
       pot.addEventListener('click', () => this.pick(kind));
       this.pots.push(pot);
       potRow.appendChild(pot);
@@ -162,12 +162,12 @@ export class PaintingOverlay {
     const leave = document.createElement('button');
     leave.type = 'button';
     leave.className = 'zh-paint-action zh-dim';
-    leave.textContent = t('npc.painterEasel.leave');
+    showGlyphs(leave, 'Ir@180', t('npc.painterEasel.leave'));
     leave.addEventListener('click', () => this.cancel());
     this.doneBtn = document.createElement('button');
     this.doneBtn.type = 'button';
     this.doneBtn.className = 'zh-paint-action zh-paint-done';
-    this.doneBtn.textContent = t('npc.painterEasel.done');
+    showGlyphs(this.doneBtn, 'Concluído', t('npc.painterEasel.done'));
     this.doneBtn.disabled = !this.hasPaint;
     this.doneBtn.addEventListener('click', () => this.finish());
     row.append(leave, this.doneBtn);

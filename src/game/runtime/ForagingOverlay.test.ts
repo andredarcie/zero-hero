@@ -73,7 +73,7 @@ describe('a colheita', () => {
     expect(cb.onClean).toHaveBeenCalledOnce();
     expect(cb.onStash).toHaveBeenCalledOnce();
     expect(cb.onNote).toHaveBeenCalledOnce();
-    expect(document.querySelector('.zh-note-wrap')?.textContent?.length).toBeGreaterThan(10);
+    expect(document.querySelector('.zh-note-wrap .zh-note-name [data-glyph]')).not.toBeNull();
     // A ficha só fecha depois da pena terminar de escrever, no Z.
     advance(6000);
     key('KeyZ');
