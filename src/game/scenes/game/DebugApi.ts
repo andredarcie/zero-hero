@@ -148,6 +148,10 @@ export class DebugApi {
     const clearHooks = registerSceneDebugHooks(this.host, () => JSON.stringify({
       coordinateSystem: 'tile grid; origin=(0,0) at world top-left; +x east/right, +y south/down',
       ...this.debugApi?.getState(),
+      heroAnimation: {
+        walking: this.host.hero.walking, frame: this.host.hero.frame,
+        facing: this.host.hero.walkFacing, flipX: this.host.hero.flipX,
+      },
     }));
     // O PAINEL DE TESTES (tecla ' à esquerda do 1; ver debug/DevPanel): só na aventura, e só rodando local.
     const panel = this.host.adventure && devToolsAllowed()

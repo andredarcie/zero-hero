@@ -23,39 +23,67 @@ export default {
     });
 
     // ── Walk cycle ───────────────────────────────────────────────────────────
-    // The engine's animation component used to cycle the frame; a hand-rolled ticker does it now.
-    // Sample the frame across a horizontal step: it must actually move through the walk frames.
-    const frames = await page.evaluate(async () => {
-      const g = window.gameDebug;
-      const seen = new Set();
-      const t0 = performance.now();
-      // Hold "right" long enough for a couple of steps, sampling the frame each rAF.
-      const ev = (type) => {
-        const e = new KeyboardEvent(type, { key: 'ArrowRight', code: 'ArrowRight', bubbles: true });
-        Object.defineProperty(e, 'keyCode', { get: () => 39 });
-        window.dispatchEvent(e);
-      };
-      ev('keydown');
-      while (performance.now() - t0 < 900) {
-        seen.add(g.hero.view().frame);
-        await new Promise((r) => requestAnimationFrame(r));
-      }
-      ev('keyup');
-      return [...seen].sort();
-    });
-    assert('Walk cycle animates the hero frame', frames.length >= 2, `frames seen: ${frames}`);
-    assert('Walk frames are the walk set (0..3)', frames.every((f) => f >= 0 && f <= 3), `${frames}`);
-
-    await driver.settle(400);
-    const afterRight = await hero();
-    assert('Facing right does not flip the sprite', afterRight.flipX === false, `flipX=${afterRight.flipX}`);
-    assert('Walk cycle stopped when the step ended', afterRight.walking === false, `walking=${afterRight.walking}`);
-
-    await driver.walk('left', 1);
-    await driver.settle(400);
-    const afterLeft = await hero();
-    assert('Facing left flips the sprite', afterLeft.flipX === true, `flipX=${afterLeft.flipX}`);
-    await shot('walked', { note: 'after walking right then left' });
+    // Sample a whole stride at game time, including both contacts. A real-time
+    // sampler can skip a 50 ms pose (especially under software WebGL).
+    for (const [key, keyCode, dx, dy, start, idle] of [
+      ['ArrowRight', 39, 1, 0, 26, 9], ['ArrowLeft', 37, -1, 0, 26, 9],
+      ['ArrowDown', 40, 0, 1, 10, 3], ['ArrowUp', 38, 0, -1, 18, 4],
+    ]) {
+      const sample = await page.evaluate(({ key, keyCode, dx, dy }) => {
+        const g = window.gameDebug;
+        const origin = g.hero.at();
+        const lane = (x, y) => {
+          if (g.world.solid(x, y)) return false;
+          for (let i = 0; i < 5; i++) {
+            if (g.hero.stepBlocked(x + i * dx, y + i * dy, dx, dy)) return false;
+          }
+          return true;
+        };
+        // The clearing contains an NPC and the sword. Never test the walk against either.
+        const findStart = () => {
+          for (let r = 0; r <= 10; r++) {
+            for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) {
+              if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue;
+              const x = origin.x + i, y = origin.y + j;
+              if (lane(x, y)) return { x, y };
+            }
+          }
+          throw Error('no clear lane for ' + key);
+        };
+        const from = findStart();
+        g.hero.teleport(from.x, from.y, dx, dy);
+        const fire = type => {
+          const event = new KeyboardEvent(type, { key, code: key, bubbles: true });
+          Object.defineProperty(event, 'keyCode', { value: keyCode });
+          window.dispatchEvent(event);
+        };
+        const frames = [];
+        fire('keydown');
+        try {
+          for (let i = 0; i < 8; i++) {
+            window.advanceTime(i ? g.hero.stepMs() / 4 : 1000 / 60);
+            const view = g.hero.view(), bb = g.hero.billboard();
+            frames.push({ id: view.frame, flip: view.flipX, match: view.walking &&
+              bb?.frame === view.frame && bb.elevation === view.lift });
+          }
+        } finally {
+          fire('keyup');
+        }
+        window.advanceTime(g.hero.stepMs() + 50);
+        const stopped = g.hero.view();
+        g.hero.teleport(origin.x, origin.y);
+        return { frames, idle: stopped.frame, walking: stopped.walking, flip: stopped.flipX };
+      }, { key, keyCode, dx, dy });
+      const ids = sample.frames.map(f => f.id);
+      assert(key + ' shows all eight poses', new Set(ids).size === 8 &&
+        ids.every(id => id >= start && id < start + 8), ids.join(', '));
+      assert(key + ' matches the billboard with a planted foot', sample.frames.every(f =>
+        f.match && f.flip === (dx < 0)), JSON.stringify(sample.frames));
+      assert(key + ' stops facing the same way', !sample.walking && sample.idle === idle &&
+        sample.flip === (dx < 0), JSON.stringify(sample));
+      await shot(key, { note: 'At rest after ' + key });
+    }
+    await page.evaluate(() => window.gameDebug.hero.face(0, 1));
 
     // ── The item slung on the back ───────────────────────────────────────────
     // The item billboard is CENTRED, so its -35° tilt pivots about its middle. With the

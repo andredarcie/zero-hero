@@ -10905,3 +10905,10 @@ A tela inicial e o menu de pausa conservam os rótulos. No jogo, as fichas, os c
 
 - Reescrevi as três visitas da Morte em 23 balões curtos. Acrescentei cinco pictogramas e separei as metamorfoses, a pergunta sobre repetir a vida e a entrega e o uso da foice.
 - Validação da Morte: typecheck e 699 testes passaram. O teste visual confirmou 5, 7 e 11 balões nas visitas, uma só foice ao fim da terceira noite e nenhuma visita na quarta (run-2026-12-13T20-09-34).
+
+## 2026-12-15 · Caminhada do Zero
+- A folha de 16×16 por pose agora tem repouso de perfil e três ciclos de oito quadros. O perfil espelhado usa a outra metade da passada. A capa ainda usa as três cores da tina. Fonte e comando de geração em docs/heroi-cozy/gerar-passada.mjs e README.md.
+- HeroWalk escolhe a pose pela distância percorrida, conserva o pé de apoio nas curvas e alterna o pé na retomada. O ombro sobe na arte, e só o item acompanha esse deslocamento. A elevação do corpo continua disponível para as cenas.
+- Verificados os 32 quadros direcionais no jogo com as sondas e capturas diurnas. Os cenários hero-view e movement-feel passaram com teclado e toque. A compilação, lint e os 707 testes passaram. Prévia interativa em playtest/results/passada/index.html e GIF em caminhada.gif.
+- Ao mudar as cores da armadura, voltar a conferir se a manopla distante continua visível sobre o peitoral de dia e contra a capa à noite.
+- Revisão da caminhada de costas. Nos quadros 18 a 25 a capa agora cobre ombros e manoplas por inteiro. As pregas e as botas alternam a cada passo. Verifiquei as oito poses no jogo com a capa natural e a de garança, comparei os pixels dos outros quadros e rodei os 26 testes de caminhada, roupas e acampamento. Prévia em playtest/results/passada/capa.gif.

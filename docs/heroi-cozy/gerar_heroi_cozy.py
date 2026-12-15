@@ -1,9 +1,9 @@
 # O HERÓI DO ZERO THE HERO (2026-11-19): começou como hipótese de um herói mais "cozy" e, em nove rodadas julgadas no
-# jogo (capturar.mjs, medir.py, montar_comparacao.py; README.md conta), virou o definitivo: a folha `hero-v9.png`
-# é a public/assets/characters/player/hero.png. Para mudar o herói, mude AQUI e copie a folha para lá (a antiga está em
+# jogo (capturar.mjs, medir.py, montar_comparacao.py), virou a base do herói atual. Depois desta etapa,
+# rode node gerar-passada.mjs para montar public/assets/characters/player/hero.png (a antiga está em
 # hero-antigo.png). A capa usa só os três tons de runtime/homeState.CAPE_COLORS: é o pano que a tina tinge.
 #
-# Mesmas regras da folha de hoje (public/assets/characters/player/hero.png): 80x32, quadros de 16x16, na mesma ordem
+# Folha base: 80x32, quadros de 16x16, na mesma ordem
 #   0..3 andando de frente (3 = parado)   4 de costas   5 golpe de frente   6 golpe de costas   7..8 meditando
 # e cores das rampas do jogo (spritefactory/lib/palette.mjs), mais a pele dos vizinhos (npcs.png).
 #

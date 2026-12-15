@@ -1,8 +1,7 @@
 // PARA ONDE O HERÓI OLHA, e onde ele está DESENHADO: a pose de frente/costas/lado, e a posição fracionária do corpo no
 // meio de um passo (que não é o tile lógico). O passo em si é do PlayerMovementController.
 
-import { HERO_FRAMES } from '@/game/constants';
-import { setHeroWalking, WALK_CYCLE_FRAMES, WALK_CYCLE_FRAMES_UP } from './HeroView';
+import { faceHero } from './HeroWalk';
 import type { PlayerMovementController } from './PlayerMovementController';
 
 /** O que HeroFacing usa de PlayerMovementController. */
@@ -45,26 +44,6 @@ export class HeroFacing {
 
   public setFacing(dx: number, dy: number, moving: boolean): void {
     this.host.lastFacing = { dx, dy };
-    const hero = this.host.hero;
-
-    // Frames 0..3 are the front-facing walk cycle (its last frame doubles as the idle pose), and
-    // frame 4 is the hero's back. So down gets its own proper cycle, the sides borrow it flipped,
-    // and up — which has a single frame — carries its motion in the bob alone. Walking up or down
-    // used to animate NOTHING: a still sprite, dead centre of the screen, world sliding under it.
-    if (dy !== 0) {
-      hero.flipX = false;
-      hero.walkFrames = dy < 0 ? WALK_CYCLE_FRAMES_UP : WALK_CYCLE_FRAMES;
-    } else {
-      hero.flipX = dx < 0;
-      hero.walkFrames = WALK_CYCLE_FRAMES;
-    }
-
-    if (moving) {
-      setHeroWalking(hero, true);
-      return;
-    }
-
-    setHeroWalking(hero, false);
-    hero.frame = dy < 0 ? HERO_FRAMES.idleUp : HERO_FRAMES.idleDown;
+    faceHero(this.host.hero, dx, dy, moving);
   }
 }

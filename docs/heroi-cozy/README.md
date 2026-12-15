@@ -30,14 +30,19 @@ brigava com o mato); o herói continua tão legível quanto antes em todo lugar.
 
 ## No jogo
 
-- `public/assets/characters/player/hero.png` = `hero-v9.png` (a antiga está em `hero-antigo.png`).
+- A folha do jogo agora sai de `gerar-passada.mjs`. Os quadros de 0 a 8 vêm de `hero-v9.png` e preservam o descanso de frente e de costas, as ações e a meditação.
+- O quadro 9 é o repouso de perfil. Os ciclos usam 10 a 17 de frente, 18 a 25 de costas e 26 a 33 de perfil. Para a esquerda o jogo espelha o perfil e avança meia passada para manter o pé de apoio ao virar.
+- Cada pé passa por contato, apoio, passagem e impulso. O elmo sobe um pixel nas duas últimas poses. A bota de apoio continua na última linha. Só o item carregado precisa acompanhar essa diferença de altura no código.
+- Para conferir a silhueta, veja os quadros de contato separados por quatro poses. A perna que avança deve ser acompanhada pelo braço oposto. No perfil, desenhe o braço distante antes do peitoral e o próximo por último. De costas, a capa cobre os braços por inteiro. A barra acompanha a troca das botas e as pregas reproduzem o giro do tronco.
+- Referências de animação usadas para a passada do Zero incluem o [Pixelblog 50 de Raymond Schlitter](https://www.slynyrd.com/blog/2024/5/24/pixelblog-50-human-walk-cycle) e o [guia de caminhada em pixel art com o diagrama de Pedro Medeiros](https://cdn-learn.adafruit.com/downloads/pdf/pixel-art-matrix-display.pdf#page=28).
 - A tina tinge a CAPA: `homeState.CAPE_COLORS` são os três tons dela (e só dela, na folha).
 - `spritefactory/sprites/hero-meditate.mjs` é a meditação do herói antigo: não reinstalar.
 
 ## Comandos
 
 ```
-python gerar_heroi_cozy.py                       # as folhas (e as prévias -x8)
+python gerar_heroi_cozy.py                       # estudos e folha base v9 (opcional)
+node gerar-passada.mjs                          # grava a folha instalada no jogo
 node capturar.mjs hero-antigo.png hero-v9.png   # as fotos no jogo (servidor em :5173); `antiga` = a do jogo
 python medir.py hero-antigo hero-v9             # camuflagem e destaque (medidas.json)
 python montar_comparacao.py definitivo.png "título" hero-antigo="Antes" hero-v9="Definitivo"

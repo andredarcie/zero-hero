@@ -1,6 +1,7 @@
 // O HERÓI visto pelo playtest: onde está, para onde olha, o que o desenho dele mostra, e o teleporte que monta uma
 // cena de teste sem atravessar o mapa a pé.
 
+import { HERO_WALKS } from '@/game/runtime/HeroWalk';
 import type { GameScene } from '@/game/scenes/GameScene';
 
 export const heroProbe = (s: GameScene) => ({
@@ -42,12 +43,12 @@ export const heroProbe = (s: GameScene) => ({
   snapView: (): void => s.movementController?.syncPlayerToWorld(s.playerWorld.worldX, s.playerWorld.worldY, s.tileSize),
 
   /** O estado que o billboard do herói desenha (quadro, espelho, escala, respiração, passo). */
-  view: () => ({ ...s.hero, walkFrames: [...s.hero.walkFrames] }),
+  view: () => ({ ...s.hero, walkFrames: [...HERO_WALKS[s.hero.walkFacing].cycle] }),
 
   /** O billboard 3D do herói, como o mundo o mostra. */
   billboard: () => {
     const bb = s.heroBillboard;
-    return bb ? { visible: bb.visible, alpha: bb.alpha, texKey: bb.texKey, x: bb.x, y: bb.y, elevation: bb.elevation } : null;
+    return bb ? { visible: bb.visible, alpha: bb.alpha, texKey: bb.texKey, frame: bb.frame, x: bb.x, y: bb.y, elevation: bb.elevation } : null;
   },
 
   /** As pegadas do herói fora da praia: quantas já deixou (Footprints). */

@@ -65,7 +65,7 @@ const SAMPLE = `async (dir, tiles, useTouch) => {
     const at = camAt();
     if (delta > 0) samples.push({ dist: Math.abs(at - prev), dt: delta });
     const view = g.hero.view();
-    frames.add(view.frame);
+    if (view.walking) frames.add(view.frame);
     bobs.push(view.bobLift);
     prev = at;
   };
@@ -164,9 +164,6 @@ export default {
     const runs = await clearRuns();
 
     // ── Walking up and down is animated at all ───────────────────────────────
-    // Vertical movement used to hold ONE frozen frame — and with the hero pinned dead centre of
-    // the screen, that meant nothing about him moved at all. Down runs the front-facing cycle
-    // (that IS what the art is); up has a single frame of his back, so it lives on the bob.
     assert(
       'Found vertical room to measure the up/down walk in',
       runs.down >= 2 && runs.up >= 2,
@@ -175,8 +172,6 @@ export default {
 
     const vLane = Math.min(runs.down, runs.up, 5);
     const down = await sample('down', vLane);
-    // A short lane can't fit a whole 3.2-tile stride, so this asks only that the legs move at
-    // all — which is the regression: walking down used to hold frame 3 and nothing else.
     assert(
       'Walking down animates the legs',
       down.frames.length >= 2,
@@ -185,9 +180,9 @@ export default {
     await goHome();
     const up = await sample('up', vLane);
     assert(
-      'Walking up bounces, since its art is a single frame',
-      up.bobPeak > 0.01,
-      `bob peaked at ${up.bobPeak.toFixed(3)} tiles — no bob existed at all before`,
+      'Walking up animates the legs and shoulders',
+      up.frames.length >= 2 && up.bobPeak > 0.01,
+      `frames: [${up.frames}], shoulder lift: ${up.bobPeak.toFixed(3)} tiles`,
     );
 
     // ── The walk holds one speed ─────────────────────────────────────────────
@@ -234,10 +229,10 @@ export default {
     assert(
       'The walk cycle runs its whole stride',
       kb.frames.length >= 3,
-      `frames seen while walking: [${kb.frames}] — the full set is [0,1,2,3]`,
+      `frames seen while walking: [${kb.frames}]`,
     );
     assert(
-      'The walk bounces',
+      'The shoulders rise during a step',
       kb.bobPeak > 0.01,
       `bob peaked at ${kb.bobPeak.toFixed(3)} tiles`,
     );

@@ -1,8 +1,8 @@
 import * as Engine from '@/game/engine';
 
-import { HERO_FRAMES, TIMINGS } from '@/game/constants';
+import { TIMINGS } from '@/game/constants';
 import { TouchStick } from './ActionButtons';
-import { setHeroWalking, type HeroView } from './HeroView';
+import type { HeroView } from './HeroView';
 import type { WorldCamera } from './WorldCamera';
 import { MoveKeys, type Dir } from './MoveKeys';
 import { TouchSteer } from './TouchSteer';
@@ -85,7 +85,7 @@ export class PlayerMovementController {
   public bufferedDir: Dir | null = null;
 
   // The way the hero is currently facing, mirroring the sprite frame set by setFacing. Starts
-  // facing down (the idle frame). A bump does NOT turn the hero, so it never changes this.
+  // facing down. A blocked step still turns the hero to face the obstacle.
   public lastFacing: Dir = { dx: 0, dy: 1 };
 
   private readonly boundTouchStart: (e: TouchEvent) => void;
@@ -292,10 +292,7 @@ export class PlayerMovementController {
     // Drop the drag's held direction, but keep its anchor: the finger is still on the glass, and
     // the next touchmove re-arms it. (The old code did the same via stopHold + a live touchStart.)
     this.touchDir = null;
-    if (this.hero.walking) {
-      setHeroWalking(this.hero, false);
-      this.hero.frame = this.lastFacing.dy < 0 ? HERO_FRAMES.idleUp : HERO_FRAMES.idleDown;
-    }
+    if (this.hero.walking) this.look.setFacing(this.lastFacing.dx, this.lastFacing.dy, false);
     this.syncPlayerToWorld(worldX, worldY, this.tileSize || this.hero.sizePx);
   }
 

@@ -128,9 +128,8 @@ export class SceneRender {
       cam.camX + (h.x - cam.screenCenterX) / ts + h.lungeX,
       cam.camY + (heroFootY(h) - cam.screenCenterY) / ts - 0.5 + h.lungeY,
     );
-    // The walk bob is elevation, not a shift of y (y is the ground plane here). `lift` is what a
-    // cut-scene owns; the bob rides on top of it.
-    b.setElevation(h.bobLift + h.lift);
+    // O balanço já está no sprite. Elevar o quadro inteiro arrancaria a bota de apoio do chão.
+    b.setElevation(h.lift);
     b.setDisplaySize(
       Math.max(0.05, (h.sizePx * h.scaleX) / ts),
       Math.max(0.05, (h.sizePx * h.scaleY) / ts),

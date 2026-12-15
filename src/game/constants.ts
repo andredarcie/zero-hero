@@ -56,17 +56,7 @@ export const SCENE_DEPTHS = {
 export const HERO_FRAMES = {
   idleDown: 3,
   idleUp: 4,
-  walkStart: 0,
-  walkEnd: 3,
-  /**
-   * AS POSES DE ATAQUE (Sprite Factory, acrescentadas a folha numa linha nova — nenhum id acima
-   * mudou). Duas, pela mesma regra do andar: o heroi e desenhado de FRENTE para baixo e para os
-   * lados (espelhado) e tem uma unica frame de costas para cima, entao uma pose so apareceria de
-   * barriga enquanto ele golpeia para o norte.
-   *
-   * São as poses do GESTO (o machado, a picareta, a foice, a chave na porta): sem elas o sprite do
-   * herói ficava na pose de parado enquanto o golpe inteiro acontecia ao lado.
-   */
+  // 0..8 conservam os índices da folha original, inclusive as poses de ação.
   attack: 5,
   attackUp: 6,
   /**
@@ -76,6 +66,11 @@ export const HERO_FRAMES = {
    */
   meditate: 7,
   meditateIn: 8,
+  idleSide: 9,
+  // Contato, apoio, passagem e impulso de cada pé (docs/heroi-cozy/gerar-passada.mjs).
+  walkDown: [10, 11, 12, 13, 14, 15, 16, 17],
+  walkUp:   [18, 19, 20, 21, 22, 23, 24, 25],
+  walkSide: [26, 27, 28, 29, 30, 31, 32, 33],
 } as const;
 
 export const TIMINGS = {
@@ -91,12 +86,7 @@ export const TIMINGS = {
    * distância, não em tempo (ver walkCycleTiles).
    */
   moveDurationMs: 200,
-  /**
-   * Tiles covered by one full 4-frame stride — a property of the hero's legs, not of his speed.
-   * The walk cycle is driven by distance rather than by a frame rate (see HeroView), so the feet
-   * stay locked to the ground however fast he walks: slow down, and the legs slow down with him.
-   * Two tiles per stride puts the cycle near 13fps at a walking pace.
-   */
+  /** Um ciclo de dois passos. A 200 ms por tile cada pose dura três atualizações de 60 Hz. */
   walkCycleTiles: 2,
   grassRustleDurationMs: 110,
   toastFadeDelayMs: 1600,

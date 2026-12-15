@@ -4,13 +4,11 @@
 // capa faz, heroDye.ts): a luz, a sombra e o reflexo são os do jogo. Nada no repositório muda.
 //   node docs/heroi-cozy/capturar.mjs hero-v3-roxo.png hero-v3-azul.png ...   (o servidor em http://localhost:5173)
 // Cada foto sai como capturas/<lugar>-<nome da folha sem .png>[-real].png.
-import { createRequire } from 'node:module';
+import { chromium } from 'playwright';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const require = createRequire('C:/repos/zero-hero/package.json');
-const { chromium } = require('playwright');
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const OUT = path.join(AQUI, 'capturas');
 fs.mkdirSync(OUT, { recursive: true });
@@ -48,17 +46,26 @@ const achou = await page.evaluate(async (folhas) => {
   document.head.appendChild(css);
   window.gameTime.setDay(16);
   window.__base = { h: window.hd3d.camHeight, b: window.hd3d.camBack };
-  // A textura do herói: a folha de 80x32 (a dele) que o corpo dele usa — os quadros são cópias da base e dividem a
-  // mesma imagem.
+  // Os recortes do material do herói usam as dimensões da folha instalada, também ao comparar as versões antigas.
+  const atlas = new Image();
+  atlas.src = '/assets/characters/player/hero.png';
+  await atlas.decode();
   const texturas = new Set();
   window.__scene.world3d.scene.traverse((o) => {
     const img = o.material?.map?.image;
-    if (img && img.width === 80 && img.height === 32) texturas.add(o.material.map);
+    if (img && img.width === atlas.width && img.height === atlas.height) texturas.add(o.material.map);
   });
-  const carrega = async (src) => { const im = new Image(); im.src = src; await im.decode(); return im; };
   const vazia = document.createElement('canvas');
-  vazia.width = 80;
-  vazia.height = 32;
+  vazia.width = atlas.width;
+  vazia.height = atlas.height;
+  const carrega = async (src) => {
+    const im = new Image();
+    im.src = src;
+    await im.decode();
+    const folha = vazia.cloneNode();
+    folha.getContext('2d').drawImage(im, 0, 0);
+    return folha;
+  };
   const lista = [...texturas];
   window.__heroi = { lista, antiga: lista[0]?.image, vazia };
   for (const [nome, src] of Object.entries(folhas)) window.__heroi[nome] = await carrega(src);
