@@ -2,7 +2,8 @@
 // caderno das conversas, que abre do menu.
 
 import { PauseMenu } from '@/game/runtime/PauseMenu';
-import { TalkLogOverlay } from '@/game/runtime/TalkLogOverlay';
+import { Basket } from '@/game/runtime/Basket';
+import { isMushroomKind } from '@/game/fungi/fungi';
 import { ZoomSetup } from '@/game/runtime/ZoomSetup';
 import { adventureState } from '@/game/runtime/adventureState';
 import { getSoundManager } from '@/game/audio/SoundManager';
@@ -12,7 +13,8 @@ import { PauseTouchButton } from '@/game/runtime/PauseMenu';
 
 /** O que PauseControl usa de GameScene (e a cena do motor, que ele passa a quem monta objetos do mundo). */
 export type PauseControlHost = Engine.Scene & Pick<GameScene,
-  'actions' | 'adventure' | 'cutsceneActive' | 'dialog' | 'dialogCam' | 'hand' | 'save' | 'scene' | 'view' | 'world3d'
+  'props' | 'playerWorld' | 'sparkle' | 'actions' | 'adventure' | 'camp' | 'cutsceneActive' | 'dialog' | 'dialogCam'
+  | 'forage' | 'hand' | 'heldItem' | 'orders' | 'save' | 'scene' | 'view' | 'world3d'
 >;
 
 export class PauseControl {
@@ -23,8 +25,8 @@ export class PauseControl {
   public pauseTouchButton?: PauseTouchButton;
   /** O ajuste do zoom, aberto das opções por cima do jogo parado (ver ZoomSetup). */
   public zoomSetup?: ZoomSetup;
-  /** O caderno das conversas, aberto do menu por cima do jogo parado (ver TalkLogOverlay). */
-  public talkLog?: TalkLogOverlay;
+  /** A cesta de cogumelos, aberto do menu por cima do jogo parado (ver Basket). */
+  public basket?: Basket;
 
   public constructor(private readonly host: PauseControlHost) {}
 
@@ -32,7 +34,11 @@ export class PauseControl {
     // Never pause over another modal state — their overlays own ESC/scrim already, and the
     // dialog camera pan must not be frozen midway.
     if (this.pauseMenu || this.host.dialog.dialogOpen || this.host.dialogCam.camShifting
-      || this.host.hand.itemGetOpen || this.host.cutsceneActive) return;
+      || this.host.hand.itemGetOpen || this.host.cutsceneActive
+      || this.host.camp.notebook.overlay || this.host.camp.sketching.overlay
+      || this.host.camp.home.isOpen || this.host.camp.build.isOpen
+      || this.host.camp.meditation.active || this.host.forage.foraging
+      || this.host.orders.orderOverlay) return;
     // A bolsa e a pausa nunca convivem: uma congela o mundo e a outra existe justamente por nao
     // congelar. Quem abre a pausa fecha a bolsa (sem equipar nada — fechar nao e confirmar).
     this.pauseTouchButton?.setVisible(false);
@@ -44,7 +50,7 @@ export class PauseControl {
       onResume: () => this.closePauseMenu(),
       onQuit: canQuit ? () => this.quitToTitle() : undefined,
       onZoom: () => this.openZoomSetup(),
-      onTalks: this.host.adventure ? () => this.openTalkLog() : undefined,
+      onBasket: this.host.adventure ? () => this.openBasket() : undefined,
     });
     this.host.actions.useBufferMs = 0;
     this.host.scene.pause();
@@ -84,33 +90,53 @@ export class PauseControl {
     this.pauseMenu?.wake();
   }
 
-  /** AS CONVERSAS (runtime/talkLog): o menu some, o caderno abre por cima; o Voltar devolve o menu. */
-  private openTalkLog(): void {
-    if (!this.pauseMenu || this.talkLog) return;
+  private openBasket(): void {
+    if (!this.pauseMenu || this.basket) return;
     this.pauseMenu.suspend();
-    this.talkLog = new TalkLogOverlay(adventureState().talks, {
-      portrait: (asset, frame) => this.portrait(asset, frame),
-      onClose: () => {
-        this.talkLog = undefined;
-        this.pauseMenu?.wake();
+    const { worldX: x, worldY: y } = this.host.playerWorld;
+    const fire = [...this.host.props.campfires, ...this.host.props.hearths].find(f =>
+      f.isLit && Math.abs(f.worldX - x) + Math.abs(f.worldY - y) === 1);
+    const held = this.host.heldItem;
+    const heldMushroom = isMushroomKind(held) ? {
+      kind: held,
+      putBack: () => {
+        adventureState().basket.push(held);
+        this.host.hand.clearHeldItem();
+        this.host.save.persistAdventure();
+        getSoundManager().ui.playItemStash();
+        this.closePauseMenu();
       },
-    });
-  }
-
-  /** O retrato de quem falou, como a caixa de fala o desenha (DialogOverlay.buildPortraitUrl). */
-  private portrait(asset: string, frame?: number): string | null {
-    const textures = this.host.textures;
-    if (!textures.exists(asset)) return null;
-    const f = frame ?? (textures.get(asset).has('0') ? '0' : undefined);
-    return f === undefined ? textures.getBase64(asset) : textures.getBase64(asset, String(f));
+    } : undefined;
+    this.basket = new Basket(Boolean(fire), (kind, action) => {
+      const st = adventureState();
+      const index = st.basket.indexOf(kind);
+      if (index < 0 || (action !== 'take' && !fire)) return;
+      st.basket.splice(index, 1);
+      if (action === 'take') this.host.hand.takeIntoHand(kind);
+      else st.found.add(action);
+      this.host.save.persistAdventure();
+      this.closePauseMenu();
+      if (action === 'take') {
+        getSoundManager().ui.playItemStash();
+        return;
+      }
+      if (!fire) return;
+      this.host.sparkle.spawnFireHitEffect(fire.worldX, fire.worldY);
+      this.host.sparkle.spawnHearts(x, y);
+      if (action === 'tea') getSoundManager().ui.playCozyChime();
+      else getSoundManager().nature.playIgnite();
+    }, () => {
+      this.basket = undefined;
+      this.pauseMenu?.wake();
+    }, heldMushroom);
   }
 
   private closePauseMenu(): void {
     if (!this.pauseMenu) return;
     this.zoomSetup?.destroy();
     this.zoomSetup = undefined;
-    this.talkLog?.destroy();
-    this.talkLog = undefined;
+    this.basket?.destroy();
+    this.basket = undefined;
     this.pauseMenu.destroy();
     this.pauseMenu = undefined;
     this.pauseTouchButton?.setVisible(true);

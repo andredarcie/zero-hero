@@ -159,17 +159,20 @@ export const withDialogCount = (line: I18nLine, count: number): I18nLine => ({
 
 const legacySpeech = new Map<string, string>();
 const legacyCounts: Array<{ prefix: string; suffix: string; symbols: string }> = [];
-const indexLegacySpeech = (node: unknown, path: string): void => {
+const indexLegacySpeech = (node: unknown, path: string, dialogCatalog: unknown): void => {
   if (!node || typeof node !== 'object') {
     const symbols = speechFor(path)?.[0];
     if (symbols && typeof node === 'string' && node) legacySpeech.set(node, symbols);
     return;
   }
   if (Array.isArray(node)) {
+    const captions = lookup(dialogCatalog, '_simbolos.' + path) as readonly string[] | undefined;
     node.forEach((line, index) => {
       const symbols = speechFor(path)?.[index];
       const text = (line as Partial<I18nLine> | undefined)?.text;
       if (!text || !symbols) return;
+      const caption = captions?.[index];
+      if (caption) legacySpeech.set(caption, symbols);
       if (text.includes('{n}')) {
         const [prefix, suffix] = text.split('{n}');
         legacyCounts.push({ prefix, suffix, symbols });
@@ -177,10 +180,10 @@ const indexLegacySpeech = (node: unknown, path: string): void => {
     });
     return;
   }
-  for (const [key, value] of Object.entries(node)) indexLegacySpeech(value, path ? path + '.' + key : key);
+  for (const [key, value] of Object.entries(node)) indexLegacySpeech(value, path ? path + '.' + key : key, dialogCatalog);
 };
 
-for (const catalog of Object.values(CATALOGS)) indexLegacySpeech(catalog, '');
+for (const lang of LANGS) indexLegacySpeech(CATALOGS[lang], '', dialogs[lang]);
 
 export const symbolsForLine = (line: I18nLine): string => {
   if (line.symbols) return line.symbols;

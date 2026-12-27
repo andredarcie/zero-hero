@@ -465,19 +465,19 @@
           "[narrador] Pedras de fogueira, frias:\nesperam por outros dias."
         ],
         "rack": [
-          "[narrador] Cogumelos secando ao ar:\nlembrança da Shui, pra guardar."
+          "[narrador] Cogumelos secando ao ar:\ncolheita do vale a guardar."
         ],
         "easel": [
-          "[narrador] O quadro que a Sisi fez:\no cinza e a cor, de uma vez."
+          "[narrador] O quadro que a tua mão fez:\no cinza e a cor, de uma vez."
         ],
         "woodpile": [
-          "[narrador] Lenha seca, que o Marco deu.\nAgora, o fogo é seu."
+          "[narrador] Lenha seca, que o braço deu.\nAgora, o fogo é seu."
         ],
         "chart": [
-          "[narrador] O mapa de estrelas, feito\npela Thea, do seu jeito."
+          "[narrador] O mapa de estrelas, feito\nno mirante, do teu jeito."
         ],
         "tubEmpty": [
-          "[narrador] Sem tinta, a tina não vai tingir;\nas flores da Sisi vão servir."
+          "[narrador] Sem tinta, a tina não vai tingir;\nas flores da horta vão servir."
         ]
       },
       "cat.barrel": [
@@ -565,6 +565,31 @@
     }
   },
   "_simbolos": {
+    "npc": {
+      "painterStep": {
+        "wait": [
+          "Durma no acampamento. / As flores estarão prontas pela manhã."
+        ]
+      },
+      "radiationSuit": {
+        "lines": [
+          "Observe os cogumelos do vale.",
+          "Colha quatro espécies diferentes. / Estes quatro tipos crescem aqui perto.",
+          "Use a faca para cortar o talo e limpe o cogumelo."
+        ]
+      },
+      "radiationSuitHint": {
+        "puffball": [
+          "Procure a bola branca ao norte."
+        ],
+        "inkCap": [
+          "Procure o chapéu-de-tinta a nordeste."
+        ],
+        "oyster": [
+          "Procure a ostra a sudeste."
+        ]
+      }
+    },
     "death": {
       "visit": [
         "Pode continuar deitado. / Só vim conversar com você. / Volto ao acampamento nas próximas duas noites.",

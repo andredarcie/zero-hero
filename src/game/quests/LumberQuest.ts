@@ -1,8 +1,9 @@
+import { getDay, getTimeOfDay } from '@/game/runtime/timeOfDay';
 import type * as Engine from '@/game/engine';
 
 import type { DialogScript } from '@/game/dialogs/NpcDialogs';
 import type { HeldItemKind } from '@/game/entities/ItemPickup';
-import { withDialogCount, tLines, type I18nLine } from '@/game/i18n/i18n';
+import { symbolLine, withDialogCount, tLines, type I18nLine } from '@/game/i18n/i18n';
 
 import type { CampfireObject } from '@/game/objects/CampfireObject';
 import type { Billboard3D } from '@/game/render3d/Billboard3D';
@@ -113,7 +114,7 @@ export class LumberQuest {
     }
     // A quest pedia quatro galhos: quem já pôs dois ou mais na terra tem a tenda pronta.
     if (this.save.stage === 'gather' && this.save.laid >= STICKS) {
-      this.save.stage = 'ready';
+      this.save.stage = 'light';
       this.save.standing = false;
     }
     this.save.laid = Math.min(this.save.laid, STICKS);
@@ -155,9 +156,15 @@ export class LumberQuest {
       this.pit = w3.objects.addBillboard(FIRE_PIT_TEXTURE, 0, { flat: true, flatY: 0.016 })
         .setPosition(this.pitTile.x, this.pitTile.y)
         .setDisplaySize(SIZE_PIT, SIZE_PIT);
+      if (this.isDone && this.save.until !== undefined && getDay() + getTimeOfDay() >= this.save.until) {
+        this.save.stage = 'gather';
+        this.save.laid = 0;
+        this.save.until = undefined;
+      }
       if (this.isDone) {
         this.fire = this.host.addFire(this.pitTile.x, this.pitTile.y);
-        this.fire.setHeldCold(true);
+        this.save.until ??= getDay() + getTimeOfDay() + 0.5;
+        this.fire.light();
       } else {
         for (let i = 0; i < this.save.laid; i += 1) this.laidSticks.push(this.work.stickAt(i));
       }
@@ -192,7 +199,13 @@ export class LumberQuest {
 
   /** O que roda a cada quadro de jogo livre: o chamado de quem volta com o galho (ver LumberGuide.update). */
   public update(): void {
-    if (!this.isDone) this.guide.update();
+    if (!this.isDone || !this.fire) return;
+    if (this.fire.isLit && getDay() + getTimeOfDay() < (this.save.until ?? 0)) return;
+    this.fire.setHeldCold(true);
+    this.save.stage = 'gather';
+    this.save.laid = 0;
+    this.save.until = undefined;
+    this.host.persist();
   }
 
   public talk(base: DialogScript, at: { worldX: number; worldY: number }): boolean {
@@ -212,9 +225,13 @@ export class LumberQuest {
         say(base.lines, () => {
           this.save.stage = 'gather';
           this.giveAxe(at);
-        }, { picture: [1], block: [2] });
+        }, { picture: [1], block: [2], pit: [3] });
         return true;
       case 'gather':
+        if (this.host.held() === 'splitWood') {
+          say([symbolLine('guidance.stack')], undefined, { pit: [0] });
+          return true;
+        }
         // VOLTOU COM O GALHO (pedido do autor): a conversa é só o cepo. A câmera vai até ele, ele brilha, e o Marco diz
         // que o galho vai em pé em cima, e que o machado racha.
         if (this.host.held() === 'wood' && !this.save.standing) {
@@ -230,10 +247,10 @@ export class LumberQuest {
         say(step('ready'), () => {
           this.save.stage = 'light';
           this.host.persist();
-        });
+        }, { pit: [0] });
         return true;
       case 'light':
-        say(step('light'));
+        say(step('light'), undefined, { pit: [0] });
         return true;
       default:
         return false;

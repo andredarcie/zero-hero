@@ -111,9 +111,9 @@ export class LavaObject implements WorldProp {
    * cannot cross a half-sunk stone), so it stays `cooling` through the animation and flips to
    * `solid` at the end. One-way, like the ford.
    */
-  public solidify(): boolean {
+  public solidify(settled = false): boolean {
     if (this.phase !== 'molten') return false;
-    this.phase = 'cooling';
+    this.phase = settled ? 'solid' : 'cooling';
 
     // The lava is NOT crusted or dimmed: its pulse, shimmer and heat-light all keep running. The
     // stone only caps the centre — molten rock still rims the tile on every side.
@@ -128,8 +128,9 @@ export class LavaObject implements WorldProp {
       const box = w3
         .objects.addBox(spec.w, CROWN_H, spec.d, getStoneTexture(spec.kind))
         .setPosition(this.worldX + spec.ox, this.worldY + spec.oy)
-        .setElevation(surfaceElev + CROWN_DROP_FROM);
+        .setElevation(settled ? restElev : surfaceElev + CROWN_DROP_FROM);
       this.crownParts.push(box);
+      if (settled) return;
 
       // Phase 1 — the plunge to the surface (staggered so they don't land as one).
       this.scene.tweens.add({
@@ -155,6 +156,7 @@ export class LavaObject implements WorldProp {
       });
     });
 
+    if (settled) return true;
     // Only once the LAST stone has finished sinking does the tile become crossable.
     const settleMs = (CROWN_PARTS.length - 1) * PART_STAGGER_MS + PHASE1_MS + SINK_MS;
     this.scene.time.delayedCall(settleMs, () => { this.phase = 'solid'; });

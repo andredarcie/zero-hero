@@ -1,8 +1,5 @@
 import smoke from './smoke.mjs';
 import explore from './explore.mjs';
-import dialog from './dialog.mjs';
-import audio from './audio.mjs';
-import textLegibility from './text-legibility.mjs';
 import hd2dFx from './hd2d-fx.mjs';
 import heroView from './hero-view.mjs';
 import movementFeel from './movement-feel.mjs';
@@ -22,29 +19,20 @@ import montanha from './montanha.mjs';
 import altar from './altar.mjs';
 import vento from './vento.mjs';
 import semFabrica from './sem-fabrica.mjs';
+import solo from './vale-solitario.mjs';
 import zerar from './zerar.mjs';
 import telescopio from './telescopio.mjs';
-import ajustes from './ajustes.mjs';
 import jardimAlto from './jardim-alto.mjs';
 import chaoSemRisco from './chao-sem-risco.mjs';
-import dicas from './dicas.mjs';
-import frenteDoNpc from './frente-do-npc.mjs';
-import falasLidas from './falas-lidas.mjs';
 import legendas from './legendas.mjs';
 import acampamento from './acampamento.mjs';
 import lazer from './lazer.mjs';
-import barraca from './barraca.mjs';
 import abertura from './abertura.mjs';
 import semParede from './sem-parede.mjs';
 import itemGet from './item-get.mjs';
-import marcas from './marcas.mjs';
+import ciclosSolitarios from './ciclos-solitarios.mjs';
 import descanso from './descanso.mjs';
 import dia from './dia.mjs';
-import fogueiraDormir from './fogueira-dormir.mjs';
-import sisiDormir from './sisi-dormir.mjs';
-import morteTresNoites from './morte-tres-noites.mjs';
-import gatoCinico from './gato-cinico.mjs';
-import gatoBarril from './gato-barril.mjs';
 import cachoeira from './cachoeira.mjs';
 import chuva from './chuva.mjs';
 import bosque from './bosque.mjs';
@@ -59,8 +47,6 @@ import construirTelas from './construir-telas.mjs';
 import painelTestes from './painel-testes.mjs';
 import matoVolta from './mato-volta.mjs';
 import troncoBancada from './tronco-bancada.mjs';
-import conversas from './conversas.mjs';
-import editorFalas from './editor-falas.mjs';
 import reliquias from './reliquias.mjs';
 import mataViva from './mata-viva.mjs';
 import praia from './praia.mjs';
@@ -68,14 +54,11 @@ import fonte from './fonte.mjs';
 import praiaEditor from './praia-editor.mjs';
 import cameraHd2d from './camera-hd2d.mjs';
 import pegadas from './pegadas.mjs';
-import controle from './controle.mjs';
+import jornadaCompleta from './jornada-completa.mjs';
 
 export const scenarios = {
   smoke,
   explore,
-  dialog,
-  audio,
-  'text-legibility': textLegibility,
   'hd2d-fx': hd2dFx,
   'hero-view': heroView,
   'movement-feel': movementFeel,
@@ -95,29 +78,20 @@ export const scenarios = {
   altar,
   vento,
   'sem-fabrica': semFabrica,
+  'vale-solitario': solo,
   zerar,
   telescopio,
   abertura,
   'sem-parede': semParede,
   'item-get': itemGet,
-  ajustes,
   'jardim-alto': jardimAlto,
   'chao-sem-risco': chaoSemRisco,
-  dicas,
-  'frente-do-npc': frenteDoNpc,
-  'falas-lidas': falasLidas,
   legendas,
   acampamento,
   lazer,
-  barraca,
-  marcas,
+  'ciclos-solitarios': ciclosSolitarios,
   descanso,
   dia,
-  'fogueira-dormir': fogueiraDormir,
-  'sisi-dormir': sisiDormir,
-  'morte-tres-noites': morteTresNoites,
-  'gato-cinico': gatoCinico,
-  'gato-barril': gatoBarril,
   cachoeira,
   chuva,
   bosque,
@@ -132,8 +106,6 @@ export const scenarios = {
   'painel-testes': painelTestes,
   'mato-volta': matoVolta,
   'tronco-bancada': troncoBancada,
-  conversas,
-  'editor-falas': editorFalas,
   reliquias,
   'mata-viva': mataViva,
   praia,
@@ -141,8 +113,8 @@ export const scenarios = {
   fonte,
   'camera-hd2d': cameraHd2d,
   pegadas,
-  controle,
+  'jornada-completa': jornadaCompleta,
 };
 
-// What `npm run playtest` runs when no scenario is named.
-export const DEFAULT_SEQUENCE = ['smoke', 'explore', 'dialog'];
+// What `npm run playtest` runs when no scenario is named: exploration, then the solo key route.
+export const DEFAULT_SEQUENCE = ['smoke', 'explore', 'vale-solitario'];

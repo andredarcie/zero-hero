@@ -9,6 +9,7 @@ import { isBagItem, isDecorKind, type HeldItemKind } from '@/game/entities/ItemP
 import { isToolKind } from '@/game/runtime/Inventory';
 import { t } from '@/game/i18n/i18n';
 import { KNIFE_TEXTURE_KEY, isMushroomKind } from '@/game/fungi/fungi';
+import { adventureState } from '@/game/runtime/adventureState';
 import { BUTTERFLY_TEXTURE } from '@/game/render3d/cozyTextures';
 import { ItemGetOverlay, type ItemGetConfig } from '@/game/runtime/ItemGetOverlay';
 import { ASH_TEXTURE, GLASS_TEXTURE, SAND_TEXTURE, TELESCOPE_ITEM_TEXTURE } from '@/game/render3d/skyTextures';
@@ -89,7 +90,6 @@ export class HandItems {
     const kind = this.host.itemManager?.kindAt(worldX, worldY);
     if (!kind || isMushroomKind(kind) || isDecorKind(kind)) return null;
     const held = this.host.heldItem;
-    if (held !== 'none' && isMushroomKind(held) && !this.host.inventory.fits(kind)) return null;
     if (held === kind && !UNIT_PACK_KINDS.has(kind)) return null;
     if (isToolKind(kind) && this.host.inventory.owns(kind)) return null;
     const front = this.host.verbs.facingTile();
@@ -170,7 +170,6 @@ export class HandItems {
     const held = this.host.heldItem;
     const there = this.host.itemManager.kindAt(wx, wy);
     if (isMushroomKind(there)) return false; // nascendo: é da faca
-    const stuck = held !== 'none' && isMushroomKind(held);
     if (there) {
       if (this.host.inventory.fits(there)) {
         if (isToolKind(there) && this.host.inventory.owns(there)) return false; // a mesma ferramenta: ele já tem
@@ -178,15 +177,19 @@ export class HandItems {
         if (taken) this.onCollectItem({ kind: taken.kind, worldX: wx, worldY: wy, fire: taken.fire, units: taken.units });
         return true;
       }
-      if (stuck) { this.host.forage.refuseMushroomDrop(); return true; }
       const fire = this.host.torch.isTorchLit ? { fuelMs: this.host.torch.torchFuelMs } : undefined;
       const out = this.host.inventory.takeAll();
       this.host.torch.heldOnFire = false;
       this.host.torch.torchFuelMs = 0;
       const taken = this.host.itemManager.takeAt(wx, wy);
       if (out) {
-        this.host.itemManager.drop(out.kind, wx, wy, fire, out.count);
-        if (fire) this.host.fire.scheduleGroundTorchSpread(wx, wy);
+        // Cogumelo tirado da cesta volta para a cesta em vez de virar cogumelo silvestre no chão.
+        if (isMushroomKind(out.kind)) {
+          for (let i = 0; i < out.count; i += 1) adventureState().basket.push(out.kind);
+        } else {
+          this.host.itemManager.drop(out.kind, wx, wy, fire, out.count);
+          if (fire) this.host.fire.scheduleGroundTorchSpread(wx, wy);
+        }
       }
       if (taken) {
         this.onCollectItem({ kind: taken.kind, worldX: wx, worldY: wy, fire: taken.fire, units: taken.units });
@@ -211,7 +214,13 @@ export class HandItems {
       if (this.host.torch.heldOnFire) this.host.torch.extinguishTorch();
       this.host.torch.heldOnFire = false;
       this.host.torch.torchFuelMs = 0;
-      if (out) this.host.groundItems.dropNear(out.kind, out.count, this.host.playerWorld.worldX, this.host.playerWorld.worldY);
+      if (out) {
+        if (isMushroomKind(out.kind)) {
+          for (let i = 0; i < out.count; i += 1) adventureState().basket.push(out.kind);
+        } else {
+          this.host.groundItems.dropNear(out.kind, out.count, this.host.playerWorld.worldX, this.host.playerWorld.worldY);
+        }
+      }
     }
     this.host.inventory.add(kind, units);
     this.host.carry.updateBackItem();

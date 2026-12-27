@@ -1,11 +1,11 @@
-// ACAMPAMENTO — o canto do herói (pedido do autor; objects/HeroCamp.ts, scripts/acampamento.mjs): na beira do laguinho,
-// a leste do começo. Desde 2026-11-17 ele COMEÇA só com o colchão, o fogo com a panela e o caderno; o resto o jogador
-// põe pela bancada (o cenário `lar`). A lembrança de quem pediu não aparece mais sozinha: ela fica à espera na bancada.
+// ACAMPAMENTO — o canto do herói (objects/HeroCamp.ts): na beira do laguinho, a leste do começo. Ele COMEÇA só com o
+// colchão, o fogo com a panela e o caderno; o resto o jogador põe pela bancada (o cenário `lar`). A lembrança de uma
+// experiência descoberta no vale não aparece sozinha: fica à espera na bancada.
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export default {
   name: 'acampamento',
-  description: 'O acampamento começa com o colchão, o fogo e o caderno; a lembrança de um pedido fica à espera na bancada.',
+  description: 'O acampamento começa com o colchão, o fogo e o caderno; a lembrança de uma experiência fica à espera na bancada.',
   needsGame: false,
   async run({ driver, shot, assert, log }) {
     const { page } = driver;
@@ -54,27 +54,27 @@ export default {
     });
     assert('Do começo, o herói chega ao lado do colchão e à frente da bancada', reach.bed && reach.bench, JSON.stringify(reach));
 
-    // O pedido da Sisi fecha (pelo mesmo evento do jogo): o quadro dela NÃO aparece sozinho; fica à espera na bancada.
+    // A experiência de pintura é descoberta: o quadro NÃO aparece sozinho no acampamento; fica à espera na bancada.
     await page.evaluate(() => {
       const g = window.gameDebug; window.gameTime.set(0.45);
       g.hero.teleport(54, 51, 0, -1);
-      g.quest.event({ type: 'paint' });
+      g.camp.discover('painting');
     });
-    for (let i = 0; i < 20; i += 1) {
+    for (let i = 0; i < 6; i += 1) {
       const st = await state();
       if (st.dialogOpen || st.itemGetOpen) await page.keyboard.press('z');
-      await sleep(250);
+      await sleep(150);
     }
     const after = await page.evaluate(() => ({ pieces: window.gameDebug.valley.pieces(), easel: window.gameDebug.valley.campAt(55, 47) }));
-    assert('Fechado o pedido da Sisi, o quadro dela não aparece sozinho no acampamento', after.pieces.length === 0 && after.easel === null, JSON.stringify(after));
+    assert('Descoberta a pintura, o quadro não aparece sozinho no acampamento', after.pieces.length === 0 && after.easel === null, JSON.stringify(after));
     await page.evaluate(() => window.gameDebug.hero.teleport(54, 45, 1, 0));
     await sleep(400);
     await page.keyboard.press('z');
     await page.waitForFunction(() => window.gameDebug.camp.build().open, null, { timeout: 8000 });
     const build = await page.evaluate(() => window.gameDebug.camp.build());
     log(`  bancada: ${JSON.stringify(build.cards)}`);
-    assert('Na bancada, o quadro da Sisi espera para ser posto (de graça)', build.cards.some((c) => c.kind === 'easel' && c.state === 'ready'), JSON.stringify(build.cards));
-    await shot('00-acampamento', { note: 'A bancada com o quadro da Sisi à espera' });
+    assert('Na bancada, o quadro espera como lembrança gratuita', build.cards.some((c) => c.kind === 'easel' && c.state === 'ready'), JSON.stringify(build.cards));
+    await shot('00-acampamento', { note: 'A bancada com a lembrança do quadro à espera' });
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => !window.gameDebug.camp.build().open, null, { timeout: 8000 });
     assert('O Esc fecha a bancada e o jogo volta', !(await page.evaluate(() => window.gameDebug.camp.build().paused)), '');

@@ -1,6 +1,7 @@
 // AS COISAS NO CHÃO: onde um item pode pousar (nunca na frente de um vizinho, nunca preso), o que cai da árvore e da
 // pedra, e o item solto que salta para perto.
 
+import { KEY_SPOT } from './RelicDig';
 import { TREE_STICK_YIELD } from '@/game/constants';
 import { isDecorKind, type HeldItemKind } from '@/game/entities/ItemPickup';
 import { RockObject } from '@/game/objects/RockObject';
@@ -73,6 +74,7 @@ export class GroundItems {
 
   /** A FRENTE DE UM NPC: nenhum item fica ali (world/npcFront). */
   public itemForbiddenAt(x: number, y: number): boolean {
+    if (x === KEY_SPOT.x && y === KEY_SPOT.y) return true;
     return npcFrontKeys(this.npcTiles()).has(`${x},${y}`);
   }
 

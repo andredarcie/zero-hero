@@ -7,6 +7,8 @@ import { getTimeOfDay, timeOfDayLabel } from '@/game/runtime/timeOfDay';
 import { t } from '@/game/i18n/i18n';
 import { getSoundManager } from '@/game/audio/SoundManager';
 import { getDialogKinds, getWorldName } from '@/game/world/WorldData';
+import { adventureState } from '@/game/runtime/adventureState';
+import { KEY_SPOT } from './RelicDig';
 import { questSnapshot } from '@/game/runtime/QuestLog';
 import type { GameScene } from '../GameScene';
 import { type GameDebugApi } from '@/game/debug/debugHooks';
@@ -53,6 +55,14 @@ export class DebugApi {
         heldOnFire: this.host.torch.heldOnFire,
         heldItem: this.host.heldItem,
         inventory: this.host.inventory.list(),
+        solo: {
+          npcs: this.host.npcManager?.getActiveWorldPositions() ?? [],
+          keySpot: KEY_SPOT, arc: this.host.arc.snapshot(),
+          basket: adventureState().basket, regrowth: adventureState().mushroomDays,
+          discovered: [...adventureState().found],
+          sky: adventureState().skyQuest, lumber: adventureState().lumberQuest,
+          painting: { ...adventureState().paintQuest, art: Boolean(adventureState().paintQuest.art) },
+        },
         bagOpen: false,
         orderOpen: this.host.orders.orderOverlay !== undefined,
         facing: { ...(this.host.movementController?.facing ?? { dx: 0, dy: 1 }) },

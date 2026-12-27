@@ -10,9 +10,9 @@ export interface BuildCardView {
   kind: string;
   icon: string;
   name: string;
-  /** O preço: o desenho do material, quanto pede e quanto a bancada tem. Vazio = presente. */
+  /** O preço: o desenho do material, quanto pede e quanto a bancada tem. Vazio = lembrança de experiência. */
   needs: ReadonlyArray<{ icon: string; label: string; need: number; have: number }>;
-  gift: boolean;
+  memento: boolean;
   state: 'ready' | 'lacking';
   next: boolean;
 }
@@ -42,11 +42,11 @@ export const renderTop = (
   top.append(head, row);
 };
 
-/** As cartas: o desenho, o nome, o preço (em vermelho o que falta) ou "presente". A peça posta não tem carta. */
+/** As cartas: o desenho, o nome, o preço (em vermelho o que falta) ou "lembrança". A peça posta não tem carta. */
 export const renderCards = (
   box: HTMLElement,
   cards: readonly BuildCardView[],
-  opts: { cursor: number; armed: string | null; giftText: string; onPick: (kind: string) => void },
+  opts: { cursor: number; armed: string | null; mementoText: string; onPick: (kind: string) => void },
 ): void => {
   box.replaceChildren();
   const paper = paperTexture();
@@ -70,7 +70,7 @@ export const renderCards = (
     showGlyphs(name, card.state === 'ready' ? 'Colocar' : 'Algo falta', card.name);
     const needs = document.createElement('div');
     needs.className = 'needs';
-    if (card.needs.length === 0) showGlyphs(needs, 'Entregar', opts.giftText);
+    if (card.needs.length === 0) showGlyphs(needs, 'Livro', opts.mementoText);
     for (const n of card.needs) {
       const slot = document.createElement('span');
       if (n.have < n.need) slot.className = 'lack';
@@ -81,8 +81,8 @@ export const renderCards = (
       needs.appendChild(slot);
     }
     el.append(art, name, needs);
-    // quem lê a tela ouve a carta inteira: o nome e o preço (ou "presente")
-    const price = card.needs.length === 0 ? opts.giftText : card.needs.map((n) => `${n.need} ${n.label}`).join(', ');
+    // quem lê a tela ouve a carta inteira: o nome e o preço (ou "lembrança")
+    const price = card.needs.length === 0 ? opts.mementoText : card.needs.map((n) => `${n.need} ${n.label}`).join(', ');
     el.setAttribute('aria-label', `${card.name} — ${price}`);
     if (card.state !== 'ready') el.setAttribute('aria-disabled', 'true');
     el.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); opts.onPick(card.kind); });

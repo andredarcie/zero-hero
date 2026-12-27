@@ -5,6 +5,18 @@
     "name": "English"
   },
   "loading": "Loading…",
+  "guidance": {
+    "destination": {
+      "shui": "Follow the trail west of the sword to mushroom grove.",
+      "sisi": "Follow the trail west of the gate to garden and easel.",
+      "marco": "Take the eastern fork off the forge trail to yard and chopping block.",
+      "thea": "Follow the trail east from the gate, then north to forge.",
+      "camp": "Return to camp to rest.",
+      "garden": "Take the key to the High Garden gate.",
+      "hearth": "Follow the path up to the garden hearth."
+    },
+    "stack": "Put the split wood on fire pit."
+  },
   "title": {
     "words": [
       "ZERO",
@@ -30,7 +42,7 @@
       "stone": "A stone.",
       "bucket": "A bucket. Fill it at the water.",
       "bucketFull": "Water.",
-      "bucketSand": "Beach sand. Take it to Thea's furnace.",
+      "bucketSand": "Beach sand. Take it to furnace.",
       "charcoal": "Charcoal. Smelts ore.",
       "iron": "Iron.",
       "ore": "Iron ore. Smelt it.",
@@ -52,7 +64,7 @@
       "splitWood": "The branch, in two. Take it to the dirt.",
       "sand": "Sand from the beach.",
       "ash": "Ash from the fire.",
-      "glass": "Glass. Take it to Thea.",
+      "glass": "Glass. Take it to the tripod.",
       "telescope": "The telescope!",
       "stool": "A stool. It does nothing. It looks nice.",
       "lantern": "A lantern. It lights up when it gets dark.",
@@ -101,7 +113,15 @@
       "flowerPot": "Flower pot",
       "sundial": "Sundial",
       "cairn": "Cairn",
-      "windChime": "Wind chime"
+      "windChime": "Wind chime",
+      "campfire": "Campfire",
+      "foraging": "Foraging",
+      "painting": "Painting",
+      "observing": "Lookout",
+      "moon": "Moon",
+      "jupiter": "Jupiter",
+      "saturn": "Saturn",
+      "pleiades": "Pleiades"
     }
   },
   "dialog": {
@@ -132,7 +152,9 @@
     "pressKey": "Press a key",
     "title": "PAUSED",
     "resume": "Resume game",
-    "talks": "Conversations",
+    "basket": "Mushroom basket",
+    "take": "Take",
+    "putBack": "Put back in basket",
     "options": "Options",
     "quit": "Quit",
     "back": "Back",
@@ -190,10 +212,18 @@
     "lookSoft": "See-through",
     "lookSolid": "Solid",
     "vibration": "Vibration",
-    "language": "Language"
+    "language": "Language",
+    "emptyBasket": "Empty basket",
+    "prepare": "Choose how to prepare one mushroom.",
+    "nearFire": "Stand beside a lit fire to cook.",
+    "roast": "Roast",
+    "tea": "Tea",
+    "consume": "Use one {name}?"
   },
   "npc": {
     "painterEasel": {
+      "clear": "Erase",
+      "confirm": "Erase the current painting?",
       "done": "Finished",
       "leave": "Leave"
     }
@@ -256,8 +286,8 @@
     "build": "Build"
   },
   "controls": {
-    "hint": "Z talk & take · X use",
-    "touchHint": "Drag anywhere to walk · A talk & take · B use",
+    "hint": "Z interact & take · X use",
+    "touchHint": "Drag anywhere to walk · A interact & take · B use",
     "skipIntro": "Z skips the scene",
     "skipIntroTouch": "Tap again to skip",
     "attackTitle": "Hand (Z)",
@@ -417,11 +447,13 @@
     "sections": {
       "tools": "Tools",
       "materials": "Materials",
-      "neighbours": "For the neighbours",
+      "neighbours": "Crafts",
       "mushrooms": "Mushrooms",
       "animals": "Animals",
       "home": "Home",
-      "relics": "Relics"
+      "relics": "Relics",
+      "activities": "Memories",
+      "sky": "Sky"
     },
     "unknownName": "???",
     "unknownText": "I haven't found this yet.",
@@ -429,14 +461,14 @@
     "keys": "Arrows turn the pages  ·  X close",
     "keysTouch": "Close the notebook",
     "entry": {
-      "knife": "A gift from Shui, with a brush on the handle. Cutting a mushroom instead of pulling it leaves whole what it has under the ground.",
-      "axe": "Marco's axe. It fells the dry tree and splits the stick on the chopping block.",
-      "shovel": "Sisi's shovel. It opens the holes in the cracked earth, where the dye seeds will live.",
+      "knife": "A knife with a brush to clean mushrooms.",
+      "axe": "axe. It fells the dry tree and splits the stick on the chopping block.",
+      "shovel": "shovel. It opens the holes in the cracked earth, where the dye seeds will live.",
       "bucket": "A wooden bucket. Fill it with water; the water feeds what was planted and puts out fire.",
-      "pickaxe": "Thea's pickaxe. It breaks rock, and the rock gives stone, coal or ore, depending on the vein.",
-      "scythe": "The scythe Death left at the camp. It cuts tall grass. Death never came back for it.",
-      "key": "The key to the high garden. Whoever closes the valley's last request hands it over.",
-      "wood": "A stick from a dry tree. It becomes a bridge over water, stands up on Marco's block and, lit, becomes a torch.",
+      "pickaxe": "pickaxe. It breaks rock, and the rock gives stone, coal or ore, depending on the vein.",
+      "scythe": "The scythe cuts paths through tall grass.",
+      "key": "The High Garden key. It was buried in cracked earth.",
+      "wood": "A stick from a dry tree. It becomes a bridge over water, stands up on block and, lit, becomes a torch.",
       "splitWood": "The stick split in two on the block. Split wood dries faster and catches fire more easily.",
       "stone": "A stone the pickaxe broke loose. In water it becomes a ford; on lava it cools into ground.",
       "charcoal": "Coal, taken from the black vein by the lava. In the furnace it steals the oxygen from the ore and leaves the iron.",
@@ -445,17 +477,25 @@
       "iron": "A real iron bar. From the ore to here: the coal, the furnace and the hammer.",
       "sand": "Sand from the north beach, in a bucket, from a little mound the wind piled up. It is almost all silica, the stuff glass is made of.",
       "ash": "Ash from a fire. It has potash, which helps the sand melt in a cooler fire.",
-      "glass": "Glass of sand and ash, melted in Thea's furnace. Polished, it becomes a lens.",
-      "dyeSeeds": "Sisi's mixed seeds: four plants that give dye. Each one goes in a hole.",
-      "dyeBundle": "The four dye flowers, picked. The colours of Sisi's painting come from them.",
-      "brush": "Sisi's brush. With it, the painting on the easel gets the colours of the flowers.",
-      "telescope": "Thea's telescope, with the glass lens. From the top of the plateau it brings the stars closer.",
+      "glass": "Glass of sand and ash, melted in furnace. Polished, it becomes a lens.",
+      "dyeSeeds": "mixed seeds: four plants that give dye. Each one goes in a hole.",
+      "dyeBundle": "The four dye flowers, picked. The colours of painting come from them.",
+      "brush": "brush. With it, the painting on the easel gets the colours of the flowers.",
+      "telescope": "telescope, with the glass lens. From the top of the plateau it brings the stars closer.",
       "stool": "A twig stool, made at the camp workbench. It is just for looks.",
       "lantern": "Twig and charcoal. It lights itself when dark falls, and rests by day.",
       "flowerPot": "A stone pot with charcoal at the bottom: charcoal holds water and nutrients in the soil. The flower changes with the season.",
       "sundial": "The twig's shadow moves with the sun and points to the hour. At night, with no sun, it tells nothing.",
       "cairn": "Stones piled up, the biggest at the bottom. Piles like this have marked mountain trails for thousands of years.",
-      "windChime": "Shards of iron ore hung from a hook. They knock together when a gust goes by."
+      "windChime": "Shards of iron ore hung from a hook. They knock together when a gust goes by.",
+      "campfire": "I split the wood and blew on the embers until the fire caught.",
+      "foraging": "I tucked my first mushroom into the basket.",
+      "painting": "I painted with colours from the garden.",
+      "observing": "I looked through the lens I polished.",
+      "moon": "I saw the craters of the Moon.",
+      "jupiter": "I saw the bands of Jupiter.",
+      "saturn": "I saw the rings of Saturn.",
+      "pleiades": "I found the Pleiades."
     }
   },
   "relics": {
@@ -494,13 +534,17 @@
       "name": "Disco Elysium",
       "what": "A book (that is a game) · 2019",
       "text": "A detective wakes up in a hostel without remembering his own name, with a hanged man in the yard to investigate. No combat: his skills are voices arguing inside his head.",
-      "notes": ["Over a million words: a game you read like a novel."]
+      "notes": [
+        "Over a million words: a game you read like a novel."
+      ]
     },
     "book1984": {
       "name": "1984",
       "what": "Book by George Orwell · 1949",
       "text": "Winston rewrites the past at the Ministry of Truth, under Big Brother's eyes. Newspeak shrinks the words until there is no way left to think against the Party.",
-      "notes": ["Freedom is being able to say that two and two make four."]
+      "notes": [
+        "Freedom is being able to say that two and two make four."
+      ]
     },
     "odyssey2001": {
       "name": "2001: A Space Odyssey",
@@ -610,7 +654,7 @@
   },
   "ending": {
     "epigraph": "Maybe life isn't about big things or some meaning behind it all, but about *small things*.",
-    "afterword": "The main adventure is over, but you can keep exploring and doing the side activities.",
+    "afterword": "The valley is still here.",
     "theEnd": "The End",
     "credits": [
       {
@@ -624,30 +668,6 @@
       {
         "speaker": "npc",
         "text": "André N. Darcie"
-      },
-      {
-        "speaker": "narrator",
-        "text": "with"
-      },
-      {
-        "speaker": "npc",
-        "text": "Shui, the mycologist"
-      },
-      {
-        "speaker": "npc",
-        "text": "Sisi, the painter"
-      },
-      {
-        "speaker": "npc",
-        "text": "Marco, the woodcutter"
-      },
-      {
-        "speaker": "npc",
-        "text": "Thea, the astronaut"
-      },
-      {
-        "speaker": "npc",
-        "text": "and Sati, the wizard"
       },
       {
         "speaker": "narrator",
@@ -831,10 +851,10 @@
       "lantern": "Lantern",
       "flowerPot": "Flower pot",
       "windChime": "Wind chime",
-      "rack": "Shui's rack",
-      "easel": "Sisi's painting",
-      "woodpile": "Marco's woodpile",
-      "chart": "Thea's star map"
+      "rack": "Drying rack",
+      "easel": "Painting",
+      "woodpile": "Woodpile",
+      "chart": "Star map"
     },
     "build": {
       "title": "Build at camp",
@@ -846,7 +866,7 @@
       "moveTouch": "Tap the new spot, or Take apart",
       "empty": "Everything is already at camp  ·  ↑ moves or takes apart a piece  ·  X leaves",
       "emptyTouch": "Everything is already at camp: tap a piece to move it or take it apart",
-      "gift": "a gift",
+      "memento": "memento",
       "scrap": "Take apart",
       "back": "Back",
       "done": "Done"

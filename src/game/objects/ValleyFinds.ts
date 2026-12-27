@@ -40,13 +40,10 @@ const FINDS: readonly ValleyFind[] = [
   // foi embora. O que sobrou da oficina é este pedaço de parede, com a boca da lareira e a placa (finds.smithy).
   { kind: 'smithy', x: 45, y: 3 },
   // AS VARANDAS: um banco ao lado de cada porta, e quem mora ali vem sentar junto com uma caneca.
-  { kind: 'bench', x: 52, y: 7, view: { x: 52, y: 8 }, owner: 'businessMan' },
-  { kind: 'bench', x: 15, y: 13, view: { x: 15, y: 14 }, owner: 'painter' },
+  { kind: 'bench', x: 52, y: 7, view: { x: 52, y: 8 } },
+  { kind: 'bench', x: 15, y: 13, view: { x: 15, y: 14 } },
   // Do lado oeste: o tile do leste, (7, 37), é a passagem para o morro do morel, e um banco ali fecha o pedido dela.
-  { kind: 'bench', x: 3, y: 37, view: { x: 3, y: 38 }, owner: 'radiationSuit' },
-  { kind: 'door', x: 50, y: 7, owner: 'businessMan' },
-  { kind: 'door', x: 17, y: 13, owner: 'painter' },
-  { kind: 'door', x: 5, y: 37, owner: 'radiationSuit' },
+  { kind: 'bench', x: 3, y: 37, view: { x: 3, y: 38 } },
 ];
 
 /** A luz do mundo estoura os tons claros; o tom abaixa antes da luz, como nas casas. */

@@ -38,7 +38,7 @@ export interface BuildView {
   cells: readonly BuildCellView[];
   /** O desenho da peça na mão (a carta escolhida, ou a peça levantada), para a prévia no tile. */
   holding: { kind: string; icon: string } | null;
-  texts: { choose: string; place: string; move: string; empty: string; gift: string; scrap: string; back: string; done: string };
+  texts: { choose: string; place: string; move: string; empty: string; memento: string; scrap: string; back: string; done: string };
 }
 
 export interface BuildCallbacks {
@@ -351,7 +351,7 @@ export class BuildOverlay {
     renderCards(this.cardsEl, this.view.cards, {
       cursor: this.cardCursor,
       armed: this.mode === 'place' ? this.view.holding?.kind ?? null : null,
-      giftText: this.view.texts.gift,
+      mementoText: this.view.texts.memento,
       onPick: (kind) => this.pick(kind),
     });
   }

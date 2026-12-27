@@ -15,7 +15,7 @@ import { pieceHandVerb } from './CampHome';
 /** O que ActionVerbs usa de GameScene. */
 export type ActionVerbsHost = Pick<GameScene,
   'actions' | 'bumps' | 'camp' | 'garden' | 'hand' | 'heldItem' | 'inventory' | 'itemManager' | 'machines'
-  | 'movementController' | 'npcManager' | 'playerWorld' | 'query' | 'questSetup' | 'arc' | 'relics' | 'swing'
+  | 'movementController' | 'npcManager' | 'playerWorld' | 'query' | 'questSetup' | 'props' | 'arc' | 'relics' | 'swing'
   | 'swordPlanting' | 'torch' | 'valley'
 >;
 
@@ -113,8 +113,7 @@ export class ActionVerbs {
       else {
         const there = this.host.itemManager?.kindAt(front.x, front.y);
         const held = this.host.heldItem;
-        // O cogumelo colhido não sai das costas: só o que cabe sem largá-lo (uma ferramenta) se pega.
-        if (there && !isMushroomKind(there) && there !== held && !(isMushroomKind(held) && !this.host.inventory.fits(there))) offerItem(there);
+        if (there && !isMushroomKind(there) && there !== held) offerItem(there);
       }
     }
     // O CADERNO DE DESENHO não entra aqui: ele tem a etiqueta fixa dele embaixo da tela (AnimalSketching, SketchCue).
@@ -131,7 +130,7 @@ export class ActionVerbs {
   private canDigUnderfoot(hero: { x: number; y: number }): boolean {
     if (!this.host.garden.canDigAt(hero.x, hero.y, true) && !this.host.relics.canDigAt(hero.x, hero.y, true)) return false;
     const held = this.host.heldItem;
-    return held === 'shovel' || (this.host.inventory.owns('shovel') && !this.host.torch.heldOnFire && !isMushroomKind(held));
+    return held === 'shovel' || (this.host.inventory.owns('shovel') && !this.host.torch.heldOnFire);
   }
 
   /**
@@ -143,8 +142,7 @@ export class ActionVerbs {
    */
   public toolFor(x: number, y: number, button: 'hand' | 'use'): { tool: HeldItemKind; verb: string } | null {
     const verbAt = (): string | null => (button === 'hand' ? this.handVerbAt(x, y) : this.useVerbAt(x, y));
-    const held = this.host.heldItem;
-    if (this.host.torch.heldOnFire || isMushroomKind(held) || verbAt()) return null;
+    if (this.host.torch.heldOnFire || verbAt()) return null;
     for (const tool of this.host.inventory.keptTools()) {
       const verb = this.host.inventory.peek(tool, verbAt);
       if (verb && !ANY_ITEM_VERBS.has(verb)) return { tool, verb };
@@ -154,12 +152,15 @@ export class ActionVerbs {
 
   /** O que o Z faz no tile da frente, na ordem de `pressAttack`. Pegar e trocar são à parte: levam desenhos. */
   public handVerbAt(x: number, y: number): string | null {
+    if (this.host.inventory.owns('key') && this.host.props.gardenGates.some(g => g.blocking && g.worldX === x && g.worldY === y)) return 'unlock';
     if (this.host.npcManager?.hasNpcAt(x, y)) return 'talk';
     const quest = this.host.questSetup.painterQuest?.actionAt(x, y) ?? this.host.questSetup.lumberQuest?.actionAt(x, y) ?? this.host.questSetup.astronomerQuest?.actionAt(x, y);
     if (quest) return quest;
     const there = this.host.itemManager?.kindAt(x, y);
     if (isMushroomKind(there)) return this.host.heldItem === 'knife' ? 'harvest' : null;
     if (this.host.camp.catCare.isBarrelAt(x, y)) return this.host.camp.catCare.barrelVerb();
+    const fire = this.host.query.getRestFireAt(x, y);
+    if (fire && !fire.isHeldCold) return fire.isLit ? 'sit' : 'light';
     const camp = this.host.valley.heroCamp?.at(x, y);
     if (camp) return camp === 'bed' ? 'sleep' : camp === 'notebook' ? 'read' : 'look';
     // As peças que o jogador pôs (CampHome.pieceHandVerb): o enfeite que só enfeita não pede nada à mão.
@@ -182,7 +183,7 @@ export class ActionVerbs {
     const hearth = this.host.query.getHearthAt(x, y);
     if (hearth && !this.host.arc.has('ending')) {
       if (!hearth.isLit) return 'light';
-      return this.host.heldItem === 'wood' ? 'roast' : null;
+      return 'roast';
     }
     if (this.host.query.getRestFireAt(x, y)?.isLit) return 'sit';
     if (this.host.query.getToolboxAt(x, y)) return 'build';
@@ -226,7 +227,7 @@ export class ActionVerbs {
     const lit = this.host.torch.isFlammableHeld && this.host.torch.heldOnFire;
     const campfire = this.host.query.getCampfireAt(x, y);
     if (campfire) {
-      if (!campfire.isLit) return lit ? 'light' : null;
+      if (!campfire.isLit) return !campfire.isHeldCold && lit ? 'light' : null;
       if (held === 'bucketFull') return 'douse';
       if (this.host.torch.isFlammableHeld) return this.host.torch.heldOnFire ? 'refuel' : 'light';
       return null;

@@ -19,7 +19,7 @@ const ACTION_BUFFER_MS = 130;
 
 /** O que ActionInput usa de GameScene. */
 export type ActionInputHost = Pick<GameScene,
-  'arc' | 'bumps' | 'camp' | 'craft' | 'cutsceneActive' | 'dialog' | 'dialogCam' | 'forage' | 'forge' | 'hand'
+  'fire' | 'query' | 'relics' | 'gardenUnlock' | 'inventory' | 'props' | 'arc' | 'bumps' | 'camp' | 'craft' | 'cutsceneActive' | 'dialog' | 'dialogCam' | 'forage' | 'forge' | 'hand'
   | 'heldItem' | 'input' | 'intro' | 'itemManager' | 'machines' | 'movementController' | 'orders' | 'pause' | 'playerWorld'
   | 'questSetup' | 'roastEnding' | 'sparkle' | 'steps' | 'swing' | 'swordPlanting' | 'textures' | 'use'
   | 'useGround' | 'verbs'
@@ -164,6 +164,11 @@ export class ActionInput {
     if (this.host.hand.handOfferUnderfoot()) { this.host.hand.takeUnderfoot(); return; }
     // A BEIRA DA SERRA: entre o planalto e o chao de baixo nao ha mao que alcance (ver relief).
     if (!this.reachesFront(front)) { this.host.camp.catCare.pet(); return; }
+    const gate = this.host.props.gardenGates.find(g => g.blocking && g.worldX === front.x && g.worldY === front.y);
+    if (gate && this.host.inventory.owns('key')) {
+      void this.host.gardenUnlock.playGardenUnlock(gate);
+      return;
+    }
     if (this.host.dialog.talkToNpcAt(front.x, front.y)) return;
     // A ferramenta guardada que este tile pede vem às costas (a faca diante do cogumelo, o pincel diante do quadro).
     this.host.swing.equipToolFor(front.x, front.y, 'hand');
@@ -176,6 +181,11 @@ export class ActionInput {
     if (this.host.camp.useFindAt(front.x, front.y)) return;
     if (this.host.camp.seaWatch.sitAt(front.x, front.y)) return;
     if (this.host.camp.seaWatch.soakAt(front.x, front.y)) return;
+    const fire = this.host.query.getRestFireAt(front.x, front.y);
+    if (fire && !fire.isLit && !fire.isHeldCold) {
+      this.host.fire.lightCampfire(fire, front.x, front.y);
+      return;
+    }
     if (this.host.camp.useCampAt(front.x, front.y)) return;
     if (this.host.camp.meditation.useAt(front.x, front.y)) return;
     if (this.host.camp.catCare.useBarrelAt(front.x, front.y)) return;
@@ -234,8 +244,14 @@ export class ActionInput {
     this.useCooldownMs = USE_COOLDOWN_MS;
     this.host.steps.stopBreathing();
     const { x, y } = this.host.verbs.facingTile();
+    const here = this.host.playerWorld;
+    const reach = this.reachesFront({ x, y });
+    const aheadVerb = reach ? this.host.verbs.useVerbAt(x, y) ?? this.host.verbs.toolFor(x, y, 'use')?.verb ?? null : null;
+    // De pé sobre a trinca (chave, relíquia ou cova): quando a frente não pede nada ao X (mesmo diante de árvore verde
+    // ou beira de serra), o X honra o balão "Cavar" e cava sob os pés.
+    if ((this.host.relics.buriedAt(here.worldX, here.worldY) === 'key' || !aheadVerb) && this.host.useGround.digUnderfoot()) return;
     // A BEIRA DA SERRA: o X sai no vazio — a ferramenta nao alcanca o tile do outro nivel.
-    if (!this.reachesFront({ x, y })) {
+    if (!reach) {
       if (this.host.heldItem !== 'none') this.host.swing.swingHeld(x, y);
       return;
     }

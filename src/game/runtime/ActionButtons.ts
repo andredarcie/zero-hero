@@ -307,7 +307,7 @@ export class ControlsHint {
       };
       const isTouch = message === 'controls.touchHint';
       this.el.replaceChildren(glyphSprite('Mover'),
-        chip(isTouch ? 'A' : getKeyLetter('hand')), glyphSprite('Falar'), glyphSprite('Colher'),
+        chip(isTouch ? 'A' : getKeyLetter('hand')), glyphSprite('Colher'),
         chip(isTouch ? 'B' : getKeyLetter('use')), glyphSprite('Usar'));
     }
     this.el.style.fontSize = `${HINT_FONT_PX * getTextScale()}px`;

@@ -2,28 +2,21 @@
 // à manhã seguinte no acampamento: MorningAfter).
 
 import { HERO_FRAMES } from '@/game/constants';
-import type { DialogScript } from '@/game/dialogs/NpcDialogs';
 import { isNightTime, setTimeOfDay } from '@/game/runtime/timeOfDay';
 import { CampfireObject } from '@/game/objects/CampfireObject';
-import { tLines } from '@/game/i18n/i18n';
 import { ROAST_STICK_DONE_TEXTURE, ROAST_STICK_TEXTURE } from '@/game/render3d/cozyTextures';
 import { getSoundManager } from '@/game/audio/SoundManager';
-import { getDialog, getDialogVoice } from '@/game/world/WorldData';
 import { HearthReunion } from '@/game/entities/HearthReunion';
+import { adventureState } from '@/game/runtime/adventureState';
 import type { GameScene } from '../GameScene';
 import { Billboard3D } from '@/game/render3d/Billboard3D';
-import { INTRO_CLOCK, SKY_DIALOG } from './sceneDefs';
-
-/** A fogueira do fim: a nave desce ao norte do fogo, os amigos entram pelo portão do jardim. */
-const REUNION_SHIP_NORTH = 2.8;
-const REUNION_GATE = [30, 36] as const;
-const REUNION_DOLLY = 1.2;
+import { INTRO_CLOCK } from './sceneDefs';
 
 /** O que RoastEnding usa de GameScene. */
 export type RoastEndingHost = Pick<GameScene,
-  'actions' | 'adventure' | 'bumps' | 'camp' | 'carry' | 'cinema' | 'cutsceneActive' | 'dialog' | 'fire' | 'arc'
-  | 'heldItem' | 'hero' | 'heroBillboard' | 'inventory' | 'life' | 'morning' | 'movementController' | 'npcManager'
-  | 'playerWorld' | 'props' | 'query' | 'questSetup' | 'save' | 'sparkle' | 'steps' | 'torch'
+  'actions' | 'adventure' | 'camp' | 'carry' | 'cinema' | 'cutsceneActive' | 'dialog' | 'fire' | 'arc'
+  | 'hero' | 'heroBillboard' | 'life' | 'morning' | 'movementController' | 'npcManager'
+  | 'playerWorld' | 'props' | 'query' | 'questSetup' | 'save' | 'sparkle' | 'steps'
   | 'tweens' | 'world3d'
 >;
 
@@ -32,17 +25,22 @@ export class RoastEnding {
   public reunion?: HearthReunion;
   public roasting = false;
   public roastStick?: Billboard3D;
+  private skewer?: Billboard3D;
 
   public constructor(private readonly host: RoastEndingHost) {}
 
-  /**
-   * O Z NA FOGUEIRA DO FIM. Apagada, ele a ACENDE (sem tocha: ele tem pederneira, e este fogo e
-   * dele). Acesa, ele senta e assa um MARSHMALLOW — o pacote espera ao lado do fogo, e o herói só
-   * traz o espeto: um graveto NA MÃO. Sem ele, o pensamento mostra o graveto (o ícone, nunca a palavra).
-   */
+  public setSkewer(hearth?: CampfireObject): void {
+    this.skewer?.destroy();
+    this.skewer = undefined;
+    if (!hearth || this.host.arc.has('ending')) return;
+    this.skewer = this.host.world3d?.objects.addBillboard('wood-icon', 0)
+      .setPosition(hearth.worldX - 0.28, hearth.worldY + 0.26)
+      .setDisplaySize(0.42, 0.42);
+  }
+
   public tendHearthAt(wx: number, wy: number): boolean {
     const hearth = this.host.query.getHearthAt(wx, wy);
-    if (!hearth) return false;
+    if (!hearth || !this.host.arc.has('gate')) return false;
     // Depois dos creditos ela vira uma fogueira como as outras: quem cuida dela e restAtFireAt.
     if (this.host.arc.has('ending')) return false;
     if (this.host.cutsceneActive) return true;
@@ -50,7 +48,6 @@ export class RoastEnding {
       void this.lightHearth(hearth, wx, wy);
       return true;
     }
-    if (this.host.heldItem !== 'wood') { this.host.bumps.thinkOfNeed(wx, wy, true); return true; }
     void this.playRoastEnding(hearth, wx, wy);
     return true;
   }
@@ -76,6 +73,8 @@ export class RoastEnding {
       });
     });
     hearth.light();
+    this.host.fire.startFuel(hearth);
+    adventureState().found.add('campfire');
     this.host.arc.reach('hearth');
     getSoundManager().nature.playHearthCatch();
     this.host.sparkle.spawnFireHitEffect(wx, wy);
@@ -98,15 +97,14 @@ export class RoastEnding {
     this.host.cutsceneActive = true;
     this.roasting = true;
     this.host.arc.reach('ending');
-    this.host.inventory.remove('wood'); // o graveto vira o espeto
-    this.host.torch.extinguishTorch();
+    this.skewer?.destroy();
+    this.skewer = undefined;
     this.host.carry.updateBackItem();
     this.host.carry.backItemBb?.setVisible(false);
     this.host.actions.actionButtons?.setVisible(false);
     this.host.actions.controlsHint?.destroy();
     this.host.actions.controlsHint = undefined;
-    // O SAVE SO APRENDE O FIM QUANDO OS CREDITOS SOBEM (la embaixo). Gravado aqui, um jogo
-    // fechado no meio da cena voltava "zerado", sem graveto e sem final para ver.
+    // O SAVE SO APRENDE O FIM QUANDO OS CREDITOS SOBEM (la embaixo).
     this.host.steps.stopBreathing();
     getSoundManager().music.fadeMusicOut();
 
@@ -155,48 +153,13 @@ export class RoastEnding {
     };
     await quietly(6);
     // E então, sem aviso, os amigos. A câmera abre um pouco, para caber a roda inteira.
-    const reunion = new HearthReunion({
-      ...this.host.questSetup.shipHost({ x: wx, y: wy - REUNION_SHIP_NORTH }),
-      fire: { x: wx, y: wy },
-      heroBody: this.host.hero,
-      gate: REUNION_GATE,
-      pathTo: (from, seats) => this.host.camp.visitPath(from, seats, [this.host.playerWorld.worldX, this.host.playerWorld.worldY], [wx, wy]),
-      isFree: (x, y) => !this.host.query.isSolidForEntities(x, y),
-      away: (kind) => this.host.npcManager?.setKindAway(kind, true),
-      hearts: (x, y) => this.host.sparkle.spawnHearts(x, y),
-      heroFaces: (dx, dy) => this.host.cinema.scriptFace(dx, dy),
-      say: (speaker, onClosed) => {
-        const base = getDialog('astronaut', SKY_DIALOG) as DialogScript;
-        this.host.dialog.dialogSpeaker = speaker;
-        this.host.dialog.openDialogScript({ ...base, calm: true, lines: tLines('npc.astronautStep.reunion') }, undefined, getDialogVoice('astronaut'), () => {
-          this.host.dialog.dialogSpeaker = undefined;
-          this.host.cutsceneActive = true;
-          onClosed();
-        });
-      },
-    }, { x: this.host.playerWorld.worldX, y: this.host.playerWorld.worldY });
-    this.reunion = reunion;
-    void this.host.cinema.dollyTo(REUNION_DOLLY, 2400);
-    await reunion.friends();
-    this.host.cinema.scriptFace(toFire.dx, toFire.dy);
-    // Falta a Thea. Ninguém comenta: o fogo estala, e passa um tempo.
-    await quietly(5);
-    await reunion.thea();
-    this.host.cinema.scriptFace(toFire.dx, toFire.dy);
-    await quietly(3);
+    void this.host.cinema.dollyTo(1.2, 2400);
     // Dourou.
     stick.setTexture(ROAST_STICK_DONE_TEXTURE, 0);
     getSoundManager().ui.playSingingBowl();
     this.host.sparkle.spawnFireHitEffect(wx, wy);
     await this.host.cinema.wait(2400);
 
-    // Uma frase, e o silencio.
-    await new Promise<void>((resolve) => {
-      const base = getDialog('wizard');
-      if (!base) { resolve(); return; }
-      this.host.dialog.openDialogScript({ ...base, npcName: '', lines: tLines('ending.lines') }, undefined, undefined, resolve);
-    });
-    await this.host.cinema.wait(2600);
     void this.host.cinema.dollyTo(1, 1200);
     this.host.save.persistAdventure();
     // Debaixo da tela dos créditos o mundo também escurece: quando ela some, a fogueira não reaparece por um instante

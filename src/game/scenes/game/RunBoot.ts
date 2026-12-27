@@ -30,6 +30,8 @@ import { ChunkManager } from '@/game/world/ChunkManager';
 import type { ScreenContent } from '@/game/world/ScreenContent';
 import { getChunkContent, getHeldItemPickups, getPlayerStart } from '@/game/world/WorldData';
 import { adventureState, consumeAdventureRespawn, saveAdventure } from '@/game/runtime/adventureState';
+import { relocateMushroom } from '@/game/world/valleyGuidance';
+import { prepareValley } from '@/game/runtime/soloValley';
 import { adventureArcStore, memoryArcStore } from '@/game/systems/RunArc';
 import { clearHomeYards } from '@/game/objects/NpcHomes';
 import { registerHomeTextures } from '@/game/render3d/homeTextures';
@@ -152,10 +154,9 @@ export class RunBoot {
     this.host.view.cutsceneHeroLight = 1;
     this.host.seenDialogKeys.clear();
     if (this.host.adventure) {
-      // A historia e os dialogos ouvidos voltam do save: a jornada mora nele (ver systems/RunArc). O portão só abre
-      // com a CHAVE, que quem fecha o último pedido entrega. Um jogo fechado entre o último pedido e a entrega volta
-      // com tudo cumprido e sem chave: ela chega logo depois (ver create).
+      // Migrar antes de reconstruir os objetos e a mochila.
       const st = adventureState();
+      prepareValley(st);
       this.host.arc.load(adventureArcStore());
       if (skipIntro) this.host.arc.reach('intro');
       setDay(st.day);
@@ -179,7 +180,8 @@ export class RunBoot {
 
   /** A gente do vale e as coisas soltas: NPCs, itens no chão, a mão do herói, a câmera. */
   public spawnPeople(startWorldX: number, startWorldY: number): void {
-    const getContent = (cx: number, cy: number): ScreenContent => getChunkContent(cx, cy);
+    const getContent = (cx: number, cy: number): ScreenContent =>
+      this.host.adventure ? { pickups: [], npcs: [] } : getChunkContent(cx, cy);
     this.host.npcManager = new NpcManager(this.host, getContent, (kind, wx, wy, dialog) => {
       const key = this.host.dialog.dialogKeyFor(kind, wx, wy, dialog);
       return key !== null && !this.host.seenDialogKeys.has(key);
@@ -196,10 +198,11 @@ export class RunBoot {
     // fica onde ficou, um cogumelo colhido nao renasce. Sem foto, vale o autorado.
     this.host.save.adventureScope = 'world';
     const savedGround = this.host.adventure ? adventureState().groundItems.get(this.host.save.adventureScope) : undefined;
+    const authoredItems = getHeldItemPickups();
     this.host.itemManager.loadAuthored(
       savedGround
-        ? savedGround.map((g) => ({ type: g.kind, worldX: g.worldX, worldY: g.worldY, units: g.count }))
-        : getHeldItemPickups(),
+        ? savedGround.map((g) => ({ type: g.kind, ...relocateMushroom(g.kind, g.worldX, g.worldY, authoredItems), units: g.count }))
+        : authoredItems,
     );
     this.host.inventory.clear(); // fora da aventura a mochila e da RUN e comeca de maos vazias
     this.host.seenItems.clear();

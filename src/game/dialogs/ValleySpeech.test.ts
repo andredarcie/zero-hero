@@ -67,6 +67,8 @@ describe('valley speech', () => {
 
   it('reconstructs the original glyph sequence for a saved conversation without symbols', () => {
     const line = tLines('npc.radiationSuit.lines')[1];
-    expect(symbolsForLine({ speaker: line.speaker, text: line.text })).toBe('Colher|Cogumelo*4');
+    const original = portuguese.shui.falas['npc.radiationSuit'].lines[1];
+    expect(symbolsForLine({ speaker: line.speaker, text: original })).toBe(line.symbols);
+    expect(symbolsForLine({ speaker: line.speaker, text: line.text })).toBe(line.symbols);
   });
 });

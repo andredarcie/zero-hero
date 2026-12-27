@@ -381,6 +381,7 @@ export const registerPaintTextures = (scene: Engine.Scene): void => {
     [DYE_SPROUT_TEXTURE, rowsCanvas(SPROUT)],
     [DYE_BUD_TEXTURE, rowsCanvas(BUD)],
     [EASEL_BLANK_TEXTURE, easelCanvas()],
+    [EASEL_ART_TEXTURE, easelCanvas()],
     ...(Object.keys(FLOWERS) as DyeKind[]).map((kind) => [dyeFlowerTexture(kind), rowsCanvas(FLOWERS[kind])] as const),
     ...[0, 1, 2, 3, 4].map((filled) => [paintTableTexture(filled), rowsCanvas(tableRows(filled))] as const),
   ];
@@ -394,4 +395,9 @@ export const registerPaintTextures = (scene: Engine.Scene): void => {
 /** Põe o desenho do jogador no quadro. A textura é trocada inteira: um desenho, uma textura. */
 export const publishEaselArt = (art: CanvasImageSource): void => {
   publish3D(EASEL_ART_TEXTURE, easelCanvas(art));
+};
+
+/** Devolve a cópia do acampamento ao cavalete vazio depois que a pintura é apagada. */
+export const publishBlankEaselArt = (): void => {
+  publish3D(EASEL_ART_TEXTURE, easelCanvas());
 };

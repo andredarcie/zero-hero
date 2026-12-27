@@ -22,7 +22,6 @@ import { PlaceTitle } from '@/game/runtime/PlaceTitle';
 import { gameClock } from '@/game/runtime/campRegrowth';
 import { getDay, getTimeOfDay, isNightTime } from '@/game/runtime/timeOfDay';
 import { gustAt } from '@/game/runtime/wind';
-import { getNpcHome } from '@/game/world/WorldData';
 import type * as Engine from '@/game/engine';
 import type { GameScene } from '../GameScene';
 import { ITEM_VISUAL_2D } from './sceneDefs';
@@ -207,8 +206,7 @@ export class CampHome {
     const dyes = this.dyes();
     if (dyes.length <= 1) {
       const visual = ITEM_VISUAL_2D.dyeBundle;
-      const sisi = getNpcHome('painter');
-      this.host.bumps.heroThought?.show(visual.texture, visual.frame, sisi ? { x: sisi.worldX, y: sisi.worldY } : null);
+      this.host.bumps.heroThought?.show(visual.texture, visual.frame, { x: 17, y: 17 });
       narrate('camp.tubEmpty');
       return;
     }

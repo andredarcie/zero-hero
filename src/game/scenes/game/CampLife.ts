@@ -3,21 +3,16 @@
 
 import { tLines, type I18nLine } from '@/game/i18n/i18n';
 import { canStep } from '@/game/world/relief';
-import { findVisitPath, fireSeats, VISIT_RADIUS, type VisitTile } from '@/game/world/visitPath';
+import { findVisitPath, type VisitTile } from '@/game/world/visitPath';
 import { CAMP_BED, CAMP_RING } from '@/game/objects/HeroCamp';
 import { CAMP_SEAT_LIFT } from '@/game/objects/CampPieces';
 import { getSoundManager } from '@/game/audio/SoundManager';
 import { getDialog, getDialogVoice } from '@/game/world/WorldData';
-import { adventureState } from '@/game/runtime/adventureState';
 import { pathStaysOpen } from '@/game/runtime/homeGrid';
-import { FireVisitor } from '@/game/entities/FireVisitor';
-import type { HomeKind } from '@/game/render3d/homeTextures';
 import type { ValleyFind } from '@/game/objects/ValleyFinds';
 import type * as Engine from '@/game/engine';
 import type { GameScene } from '../GameScene';
-import { DIALOG_VOICES, NPC_DIALOGS } from '@/game/dialogs/NpcDialogs';
 import { isNightTime, isSleepTime, setTimeScale } from '@/game/runtime/timeOfDay';
-import { t } from '@/game/i18n/i18n';
 import { CatCare } from '@/game/systems/CatCare';
 import { AnimalSketching } from './AnimalSketching';
 import { BuildMode } from './BuildMode';
@@ -116,51 +111,28 @@ export class CampLife {
         this.host.actions.useBufferMs = 0;
         this.host.actions.useCooldownMs = USE_COOLDOWN_MS;
       },
-      sendGuestHome: () => {
-        // A casa só volta a ter gente quando ele chega.
-        const visitor = this.host.questSetup.fireVisitor;
-        if (!visitor) return;
-        visitor.leave(() => {
-          if (this.host.questSetup.fireVisitor === visitor) this.host.questSetup.fireVisitor = undefined;
-          this.host.npcManager?.setKindAway(visitor.kind, false);
-        });
-      },
-      keepGuestForSky: () => {
-        this.host.questSetup.skyVisitor = this.host.questSetup.fireVisitor;
-        this.host.questSetup.fireVisitor = undefined;
-      },
-      canVisit: () => this.host.adventure,
+      sendGuestHome: () => {},
+      keepGuestForSky: () => {},
+      canVisit: () => false,
       heard: (key) => this.host.seenDialogKeys.has(key),
       hear: (key) => { this.host.seenDialogKeys.add(key); },
       persist: () => this.host.save.persistAdventure(),
       growOvernight: () => { this.host.questSetup.painterQuest?.growOvernight(); },
       isSolid: (x, y) => this.host.query.isSolidForEntities(x, y),
-      guestTile: () => {
-        const guest = this.host.questSetup.fireVisitor?.bodySprite;
-        return guest ? { x: guest.x, y: guest.y } : null;
-      },
+      guestTile: () => null,
       smoke: (x, y) => this.host.debris.spawnSmokePuff(x, y),
-      deathSays: (body, lines, onClosed) => {
-        this.host.dialog.dialogSpeaker = body;
-        const script = { ...NPC_DIALOGS.death, npcName: t('death.name'), lines };
-        this.host.dialog.openDialogScript(script, undefined, DIALOG_VOICES.death, () => {
-          this.host.dialog.dialogSpeaker = undefined;
-          this.host.cutsceneActive = true;
-          this.host.actions.actionButtons?.setVisible(false);
-          onClosed();
-        });
-      },
+      deathSays: (_body, _lines, onClosed) => { onClosed(); },
       cutscene: (on) => {
         this.host.cutsceneActive = on;
         this.host.actions.actionButtons?.setVisible(!on);
         this.host.pause.pauseTouchButton?.setVisible(!on);
       },
-      leaveScythe: (at) => this.host.camp.dropDeathScythe(at),
+      leaveScythe: () => {},
     });
     this.seaWatch = new SeaWatch(host, this.rest);
     this.catCare = new CatCare({
       scene: this.host,
-      ready: () => this.host.adventure && Boolean(this.host.world3d),
+      ready: () => false,
       heroTile: () => ({ x: this.host.playerWorld.worldX, y: this.host.playerWorld.worldY }),
       facing: () => this.host.movementController?.facing ?? { dx: 0, dy: 1 },
       heroVisualTile: () => this.host.verbs.heroVisualTile(),
@@ -188,7 +160,6 @@ export class CampLife {
     const fire = this.host.query.getRestFireAt(wx, wy);
     if (!fire?.isLit || this.rest.isResting) return false;
     this.rest.sit(wx, wy);
-    this.inviteFireVisitor(wx, wy);
     return true;
   }
 
@@ -211,7 +182,6 @@ export class CampLife {
     this.host.movementController?.interruptMovement(CAMP_BED.x, CAMP_BED.y);
     this.host.cutsceneActive = false;
     this.rest.lieDown(CAMP_RING.x, CAMP_RING.y, { fixedBed: true, atCamp: true });
-    this.host.seenDialogKeys.add('wizard:tent');
     this.host.save.persistAdventure();
   }
 
@@ -238,6 +208,7 @@ export class CampLife {
       void this.sleepAtCamp();
       return true;
     }
+    if (piece === 'ring') return this.restAtFireAt(wx, wy);
     this.narrate(tLines(`camp.${piece}`));
     return true;
   }
@@ -248,7 +219,6 @@ export class CampLife {
     if (!find) return false;
     getSoundManager().work.playFindTouch(find.kind);
     if (find.view) { void this.sitAtFind(find, find.view); return true; }
-    if (find.owner) { this.knockAt(find.owner, { worldX: find.x, worldY: find.y }); return true; }
     // A placa do jardim alto muda quando o portão abre.
     this.narrate(tLines(find.kind === 'sign' && this.host.arc.has('gate') ? 'finds.signOpen' : `finds.${find.kind}`));
     return true;
@@ -258,16 +228,6 @@ export class CampLife {
   public narrate(lines: I18nLine[]): void {
     const base = getDialog('wizard');
     if (base) this.host.dialog.openDialogScript({ ...base, npcName: '', lines }, undefined, undefined);
-  }
-
-  /** Bater à porta: quem mora ali não abre, mas chama para a varanda. A casa da Thea, depois da nave, só tem a varanda. */
-  private knockAt(owner: HomeKind, door: { worldX: number; worldY: number }): void {
-    const gone = owner === 'astronaut' && adventureState().skyQuest.departed;
-    const base = gone ? getDialog('wizard') : getDialog(owner);
-    if (!base) return;
-    const lines = tLines(`finds.door.${gone ? 'empty' : owner}`);
-    if (gone) this.host.dialog.openDialogScript({ ...base, npcName: '', lines }, undefined, undefined);
-    else this.host.dialog.openDialogScript({ ...base, lines }, door, getDialogVoice(owner));
   }
 
   /**
@@ -284,37 +244,6 @@ export class CampLife {
     this.host.cinema.scriptFace(0, 1);
     this.rest.sitOnFind(view);
     this.host.cameraLook = view;
-    if (find.owner) this.neighbourBringsTea(find.owner, { x: find.x, y: find.y });
-  }
-
-  /** Na varanda de alguém, esse alguém vem: caminha até o banco, senta do lado e traz a caneca. Sem pedir nada. */
-  private neighbourBringsTea(owner: HomeKind, seat: { x: number; y: number }): void {
-    if (owner === 'astronaut' && adventureState().skyQuest.departed) return;
-    const home = this.host.npcManager?.getActiveWorldPositions().find((n) => n.kind === owner);
-    if (home) void this.host.questSetup.bringMug([home.worldX, home.worldY], seat, owner);
-  }
-
-  /**
-   * O VIZINHO MAIS PERTO VEM SENTAR na fogueira em que o heroi acabou de sentar — se houver um a
-   * ate VISIT_RADIUS tiles, com caminho de verdade ate um lugar livre em volta do fogo.
-   */
-  private inviteFireVisitor(fx: number, fy: number): void {
-    if (this.host.questSetup.fireVisitor || !this.host.npcManager || !this.host.adventure) return;
-    const hx = this.host.playerWorld.worldX;
-    const hy = this.host.playerWorld.worldY;
-    const seats = fireSeats([fx, fy], [hx, hy], (x, y) => !this.host.query.isSolidForEntities(x, y) && !this.host.itemManager?.hasItemAt(x, y));
-    if (seats.length === 0) return;
-    const neighbours = this.host.npcManager.getActiveWorldPositions()
-      .filter((n) => Math.hypot(n.worldX - fx, n.worldY - fy) <= VISIT_RADIUS)
-      .sort((a, b) => Math.hypot(a.worldX - fx, a.worldY - fy) - Math.hypot(b.worldX - fx, b.worldY - fy));
-    for (const n of neighbours.slice(0, 3)) {
-      const path = this.visitPath([n.worldX, n.worldY], seats, [hx, hy], [fx, fy]);
-      if (!path) continue;
-      this.host.npcManager.setKindAway(n.kind, true);
-      this.host.questSetup.fireVisitor = new FireVisitor(this.host, n.kind, path);
-      this.host.questSetup.fireVisitor.arrive();
-      return;
-    }
   }
 
   /** O caminho de quem vem sentar (ver world/visitPath), pelo chão que o herói também não atravessa. */

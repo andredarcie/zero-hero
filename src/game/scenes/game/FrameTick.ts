@@ -102,7 +102,7 @@ export class FrameTick {
     profiler.end('update.chunks');
     // A marca de um pedido que fechou com o herói em cima do tile dela nasce quando ele sai (QuestMarks).
     this.host.marks.tickPending();
-    this.host.forage.tickShuiWave();
+    this.host.forage.regrow();
     this.host.forage.tickGlow();
     this.host.camp.skipping.update(delta);
     this.host.camp.sketching.update(delta);

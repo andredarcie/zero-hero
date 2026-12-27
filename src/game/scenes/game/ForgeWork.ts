@@ -5,24 +5,20 @@ import { HERO_FRAMES } from '@/game/constants';
 import { FurnaceObject, type FurnaceWorldPort } from '@/game/objects/FurnaceObject';
 import { AltarObject, FORGE_HAMMER_SIZE, FORGE_HAMMER_TEXTURE, LOAD_ELEV as ANVIL_FACE_ELEV } from '@/game/objects/AltarObject';
 import { hammerResult } from '@/game/objects/hammering';
-import { tLines } from '@/game/i18n/i18n';
 import { getSoundManager } from '@/game/audio/SoundManager';
-import { getDialog, getDialogVoice, getNpcHome } from '@/game/world/WorldData';
-import { FireVisitor } from '@/game/entities/FireVisitor';
 import type * as Engine from '@/game/engine';
 import type { GameScene } from '../GameScene';
 import { Billboard3D } from '@/game/render3d/Billboard3D';
 import { HeroThought } from '@/game/runtime/HeroThought';
-import { CARDINAL_DIRS, ITEM_VISUAL_2D } from './sceneDefs';
+import { ITEM_VISUAL_2D } from './sceneDefs';
 
 /** A Thea vindo buscar a barra na bigorna: ela corre (o passo de visita é 420 ms). */
-const THEA_RUN_STEP_MS = 230;
 
 /** O que ForgeWork usa de GameScene (e a cena do motor, que ele passa a quem monta objetos do mundo). */
 export type ForgeWorkHost = Engine.Scene & Pick<GameScene,
   'actions' | 'bumps' | 'camp' | 'carry' | 'cinema' | 'cutsceneActive' | 'dialog' | 'groundItems' | 'hand'
   | 'heldItem' | 'hero' | 'heroBillboard' | 'inventory' | 'movementController' | 'npcManager' | 'orders'
-  | 'playerWorld' | 'props' | 'query' | 'questSetup' | 'save' | 'seenItems' | 'steps' | 'time' | 'torch'
+  | 'playerWorld' | 'props' | 'query' | 'seenItems' | 'questSetup' | 'save' | 'seenItems' | 'steps' | 'time' | 'torch'
   | 'tweens' | 'verbs' | 'world3d'
 >;
 
@@ -118,7 +114,11 @@ export class ForgeWork {
     if (result === 'forged' && altar.carrying === 'iron' && this.host.questSetup.astronomerQuest?.wantsIronAtAnvil()) {
       await this.host.cinema.wait(500);
       this.returnForgeHammer();
-      void this.theaFetchesBar(altar);
+      if (altar.carrying === 'iron') {
+        altar.take();
+        this.host.seenItems.add('iron');
+        this.host.questSetup.astronomerQuest.ironFromAnvil();
+      }
     }
   }
 
@@ -154,58 +154,6 @@ export class ForgeWork {
     if (here !== f.at || front.x !== f.altar.worldX || front.y !== f.altar.worldY || this.host.dialog.dialogOpen) this.returnForgeHammer();
   }
 
-  /**
-   * A THEA VEM BUSCAR A BARRA (pedido do autor): a barra pronta na bigorna, ela sai correndo do acampamento, chega ao lado
-   * da bigorna, pega a barra, diz que vai construir o tripé e volta — e o tripé aparece no acampamento dela.
-   */
-  private async theaFetchesBar(altar: AltarObject): Promise<void> {
-    const quest = this.host.questSetup.astronomerQuest;
-    const home = getNpcHome('astronaut');
-    if (!quest || !home || !quest.wantsIronAtAnvil() || this.host.cutsceneActive) return;
-    this.host.cutsceneActive = true;
-    this.host.steps.stopBreathing();
-    this.host.movementController?.interruptMovement(this.host.playerWorld.worldX, this.host.playerWorld.worldY);
-    this.host.actions.actionButtons?.setVisible(false);
-    const hero: [number, number] = [this.host.playerWorld.worldX, this.host.playerWorld.worldY];
-    const seats = CARDINAL_DIRS
-      .map(([dx, dy]): [number, number] => [altar.worldX + dx, altar.worldY + dy])
-      .filter(([x, y]) => !(x === hero[0] && y === hero[1]) && !this.host.query.isSolidForEntities(x, y));
-    const path = this.host.camp.visitPath([home.worldX, home.worldY], seats, hero, [altar.worldX, altar.worldY])
-      ?? [[home.worldX, home.worldY], seats[0] ?? [home.worldX, home.worldY]];
-    const end = path[path.length - 1];
-    this.host.npcManager?.setKindAway('astronaut', true);
-    const runner = new FireVisitor(this.host, 'astronaut', path, THEA_RUN_STEP_MS);
-    await new Promise<void>((resolve) => runner.arrive(resolve, false));
-    // Ela pega a barra da mesa.
-    altar.take();
-    this.host.orders.flingCraftedItem('iron', altar.worldX, altar.worldY, end[0], end[1]);
-    getSoundManager().ui.playItemStash();
-    this.host.tweens.add({ targets: runner.bodySprite, elevation: 0.3, duration: 140, yoyo: true, ease: 'Quad.easeOut' });
-    await this.host.cinema.wait(350);
-    const base = getDialog('astronaut');
-    if (base) {
-      this.host.dialog.dialogSpeaker = runner.bodySprite;
-      await new Promise<void>((resolve) => {
-        this.host.dialog.openDialogScript({ ...base, lines: tLines('npc.astronautStep.anvil') }, { worldX: end[0], worldY: end[1] }, getDialogVoice('astronaut'), resolve);
-      });
-      this.host.dialog.dialogSpeaker = undefined;
-    }
-    await new Promise<void>((resolve) => runner.leave(resolve));
-    this.host.npcManager?.setKindAway('astronaut', false);
-    quest.ironFromAnvil();
-    this.host.save.persistAdventure();
-    this.host.actions.actionButtons?.setVisible(true);
-    this.host.cutsceneActive = false;
-  }
-
-  /**
-   * O Z NA LAJE VAZIA: põe nela o item SELECIONADO na bolsa (o "secundário" — o que o X usaria).
-   *
-   * Devolve `false` quando não havia altar ali, quando ele já está ocupado (um lugar, uma peça) ou
-   * quando não há nada selecionado — e nos três casos o gesto SEGUE para o golpe, que é o que
-   * mantém o botão com uma frase só: o Z é a espada, e pôr uma coisa numa mesa é a exceção curta
-   * que só existe enquanto a mesa está vazia.
-   */
   public placeOnAltarAt(wx: number, wy: number): boolean {
     const altar = this.host.query.getAltarAt(wx, wy);
     if (!altar || altar.carrying !== null) return false;

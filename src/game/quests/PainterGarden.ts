@@ -44,10 +44,20 @@ export class PainterGarden {
   public sow(spot: PlantSpotObject, x: number, y: number): void {
     this.host.host.swing(x, y);
     this.host.host.scene.time.delayedCall(150, () => {
-      if (this.host.host.held() !== 'dyeSeeds' || !spot.isHole || !spot.plant('dye')) return;
-      const kind = DYE_KINDS[this.host.save.plots.length % PLOT_COUNT];
-      this.host.save.plots.push({ x, y, kind, level: 0, growMs: 0, watered: false, cut: false });
+      if (this.host.host.held() !== 'dyeSeeds' || !spot.isHole) return;
+      const plots = this.host.save.plots;
+      const slot = plots.findIndex((plot) => plot.x === x && plot.y === y);
+      const reusable = slot >= 0 ? slot : plots.findIndex((plot) => plot.cut);
+      if (reusable < 0 && plots.length >= PLOT_COUNT) return;
+      if (!spot.plant('dye')) return;
+      const kind = DYE_KINDS[(this.host.save.seeded ?? 0) % PLOT_COUNT];
+      const next = { x, y, kind, level: 0, growMs: 0, watered: false, cut: false };
+      if (reusable >= 0) plots[reusable] = next;
+      else plots.push(next);
+      this.host.save.seeded = (this.host.save.seeded ?? 0) + 1;
       this.host.host.removeFromHand('dyeSeeds', 1);
+      // A bolsa de sementes é uma ferramenta de uso contínuo. Quando esvazia, volta cheia sem depender de NPC ou loja.
+      if (!this.host.host.owns('dyeSeeds')) this.host.host.takeIntoHand('dyeSeeds', PLOT_COUNT);
       this.host.host.persist();
     });
   }
@@ -76,14 +86,8 @@ export class PainterGarden {
     this.host.burst(x, y, DYE_TINTS[plot.kind], 10);
     const hero = this.host.host.hero();
     this.host.host.fling('dyeBundle', x, y, hero.x, hero.y);
+    this.host.host.takeIntoHand('dyeBundle', 1);
     const picked = this.host.save.plots.filter((p) => p.cut).length;
-    if (this.host.host.held() === 'dyeBundle') {
-      this.host.host.takeIntoHand('dyeBundle', 1);
-    } else {
-      // O ramo pousado no chão volta junto: é um só.
-      this.host.host.takeFromGround('dyeBundle');
-      this.host.host.takeIntoHand('dyeBundle', picked);
-    }
     if (picked >= PLOT_COUNT) this.host.host.itemGet('dyeBundle', () => {});
     else getSoundManager().ui.playItemStash();
     this.host.host.persist();
@@ -91,6 +95,6 @@ export class PainterGarden {
   }
 
   public flowersReady(): boolean {
-    return this.host.save.stage === 'harvest' && this.host.host.held() === 'dyeBundle' && this.host.save.plots.every((p) => p.cut);
+    return this.host.host.held() === 'dyeBundle' && this.host.host.heldCount('dyeBundle') >= PLOT_COUNT;
   }
 }

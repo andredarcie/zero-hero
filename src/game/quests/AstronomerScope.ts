@@ -1,9 +1,8 @@
 // O TELESCÓPIO DA THEA, da lente ao céu: polir o vidro, montar o tubo no tripé, abrir a ocular e a despedida dela. O que
 // a quest pede antes (o ferro, o vidro) é da AstronomerForge; as falas, da AstronomerQuest.
 
+import { adventureState } from '@/game/runtime/adventureState';
 import { getSoundManager } from '@/game/audio/SoundManager';
-import { tLines } from '@/game/i18n/i18n';
-import { isLastQuest } from '@/game/runtime/QuestLog';
 import { LensOverlay, SkyOverlay, SKY_TARGETS, type SkyTarget } from '@/game/runtime/SkyOverlays';
 import type { AstronomerQuest } from './AstronomerQuest';
 
@@ -12,8 +11,6 @@ const LENS_LOOK_OFFSET = [7.5, -3.5] as const;
 /** O topo do planalto ao sul, e o pé da escada por onde se sobe. */
 export const SPOT_TILE = { x: 32, y: 20 };
 export const STAIR_FOOT = [31, 23] as const;
-/** Onde a nave pousa: no planalto, à esquerda do telescópio, sem encostar em quem estiver ao lado dele. */
-const SHIP_LANDING = { x: 29.3, y: 20 };
 
 /** O que AstronomerScope usa de AstronomerQuest. */
 export type AstronomerScopeHost = Pick<AstronomerQuest,
@@ -79,10 +76,7 @@ export class AstronomerScope {
     this.host.save.stage = 'carry';
     this.host.showMark();
     this.host.host.persist();
-    this.host.host.itemGet('telescope', () => {
-      const at = this.host.npc;
-      if (at) this.host.host.say({ ...this.host.dialogBase(), lines: tLines('npc.astronautStep.carry') }, at, () => this.host.host.markHeard());
-    });
+    this.host.host.itemGet('telescope', () => {});
   }
 
   /** O telescópio em pé, no lugar do marco. */
@@ -95,50 +89,27 @@ export class AstronomerScope {
     getSoundManager().work.playBridgePlank();
     getSoundManager().ui.playCozyChime();
     this.host.save.stage = 'night';
+    adventureState().found.add('telescope');
     this.host.host.persist();
   }
 
   public openSky(): void {
     if (!this.openUi()) return;
     const sound = getSoundManager();
+    adventureState().found.add('observing');
+    this.host.host.persist();
     sound.ui.playPaperUnfold();
     this.host.overlay = new SkyOverlay({
       onFound: (target: SkyTarget) => {
+        adventureState().found.add('observing');
+        adventureState().found.add(target);
         if (!this.host.save.found.includes(target)) this.host.save.found.push(target);
         this.host.host.persist();
       },
       onFocus: () => sound.ui.playItemBonk(),
       onCard: () => { sound.ui.playPaperUnfold(); sound.ui.playCozyChime(); },
-      onLeave: () => {
-        this.closeUi();
-        this.host.host.sendSkyVisitorHome();
-      },
-      onDone: () => {
-        this.host.overlay?.destroy();
-        this.host.overlay = undefined;
-        if (this.host.isDone) { this.closeUi(); return; }
-        this.farewell();
-      },
-    }, this.host.save.found.filter((target): target is SkyTarget => (SKY_TARGETS as readonly string[]).includes(target)));
-  }
-
-  /** O save só aprende no fim: fechar o jogo no meio da cena volta para diante do telescópio. */
-  private farewell(): void {
-    this.host.host.showButtons(true);
-    this.host.host.playFarewell({
-      from: STAIR_FOOT,
-      beside: SPOT_TILE,
-      script: { ...this.host.dialogBase(), calm: true, lines: tLines('npc.astronautStep.farewell') },
-      // Se este é o último pedido do vale, o adeus dela termina com a chave do jardim alto, antes da nave.
-      goodbye: { ...this.host.dialogBase(), calm: true, lines: [...tLines('npc.astronautStep.goodbye'), ...(isLastQuest('astronaut') ? tLines('garden.key') : [])] },
-      ship: SHIP_LANDING,
-    }, () => {
-      this.host.save.stage = 'done';
-      this.host.save.departed = true;
-      this.host.host.theaGone();
-      this.host.host.persist();
-      this.host.host.closeQuest();
-      this.host.host.markHeard();
-    });
+      onLeave: () => this.closeUi(),
+      onDone: () => this.host.host.persist(),
+    }, this.host.save.found.filter((target): target is SkyTarget => (SKY_TARGETS as readonly string[]).includes(target)), !this.host.host.isNight());
   }
 }

@@ -4,6 +4,7 @@
 import { ASSET_KEYS } from '@/game/constants';
 import type { HeldItemKind } from '@/game/entities/ItemPickup';
 import { isMushroomKind } from '@/game/fungi/fungi';
+import { adventureState } from '@/game/runtime/adventureState';
 import { AXE_STUCK_MS, CHOP_DRIVE_AT_MS, CHOP_IMPACT_MS, CHOP_TOTAL_MS } from '@/game/runtime/SwordOrbit';
 import { isToolKind } from '@/game/runtime/Inventory';
 import { materialOf } from '@/game/audio/materials';
@@ -61,12 +62,18 @@ export class ToolSwing {
   public equip(tool: HeldItemKind): boolean {
     const held = this.host.heldItem;
     if (held === tool) return true;
-    if (!this.host.inventory.owns(tool) || this.host.torch.heldOnFire || isMushroomKind(held)) return false;
+    if (!this.host.inventory.owns(tool) || this.host.torch.heldOnFire) return false;
     if (!isToolKind(held)) {
       const out = this.host.inventory.takeAll();
       this.host.torch.heldOnFire = false;
       this.host.torch.torchFuelMs = 0;
-      if (out) this.host.groundItems.dropNear(out.kind, out.count, this.host.playerWorld.worldX, this.host.playerWorld.worldY);
+      if (out) {
+        if (isMushroomKind(out.kind)) {
+          for (let i = 0; i < out.count; i += 1) adventureState().basket.push(out.kind);
+        } else {
+          this.host.groundItems.dropNear(out.kind, out.count, this.host.playerWorld.worldX, this.host.playerWorld.worldY);
+        }
+      }
     }
     if (!this.host.inventory.equip(tool)) return false;
     this.host.carry.updateBackItem();

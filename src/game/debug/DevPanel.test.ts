@@ -19,13 +19,13 @@ const fakeApi = (): DevPanelApi & { calls: string[] } => {
   const said = (name: string) => (...args: unknown[]): string => { calls.push(`${name}(${args.join(',')})`); return `${name} ok`; };
   return {
     calls,
-    quests: () => [{ dialog: 'painter', name: 'Sisi — o quadro', done: false, progress: '0/1 tarefas' }],
-    finishQuest: said('finishQuest'), finishAllQuests: said('finishAllQuests'),
+    experiences: () => [{ id: 'painting', name: 'Horta e ateliê — pintura', done: false, status: 'ainda não vivida' }],
+    discoverExperience: said('discoverExperience'), discoverAllExperiences: said('discoverAllExperiences'),
     items: () => [{ kind: 'wood', name: 'Graveto', icon: '', tool: false, owned: false }, { kind: 'axe', name: 'Machado', icon: '', tool: true, owned: true }],
     held: () => 'Mãos vazias.', giveItem: said('giveItem'), giveAllTools: said('giveAllTools'), clearHand: said('clearHand'), markAllSeen: said('markAllSeen'),
     stock: () => [{ id: 'wood', name: 'Graveto', icon: '', count: 3 }],
     addStock: said('addStock'), fillStock: said('fillStock'), clearStock: said('clearStock'), unlockBuilds: said('unlockBuilds'),
-    mowCamp: said('mowCamp'), regrowCamp: said('regrowCamp'), clearPieces: said('clearPieces'), skipDeathNights: said('skipDeathNights'),
+    mowCamp: said('mowCamp'), regrowCamp: said('regrowCamp'), clearPieces: said('clearPieces'),
     clock: () => 'Dia 0 · 12:00', setTime: said('setTime'), nextDay: said('nextDay'),
     places: () => [{ id: 'camp', name: 'Acampamento' }], teleport: said('teleport'),
     saveNow: said('saveNow'), resetSave: () => { calls.push('resetSave'); },
@@ -93,10 +93,10 @@ describe('o painel de testes do localhost', () => {
       expect(document.querySelectorAll('#zh-dev main section').length).toBeGreaterThan(0);
     }
     press('Digit1', '1');
-    const finish = [...document.querySelectorAll<HTMLButtonElement>('#zh-dev main button')].find((b) => b.textContent === 'Concluir todos os pedidos');
+    const finish = [...document.querySelectorAll<HTMLButtonElement>('#zh-dev main button')].find((b) => b.textContent === 'Registrar todas as experiências');
     finish?.click();
-    expect(api.calls).toContain('finishAllQuests()');
-    expect(document.querySelector('#zh-dev footer')?.textContent).toBe('finishAllQuests ok');
+    expect(api.calls).toContain('discoverAllExperiences()');
+    expect(document.querySelector('#zh-dev footer')?.textContent).toBe('discoverAllExperiences ok');
     press('Digit2', '2');
     const five = [...document.querySelectorAll<HTMLButtonElement>('#zh-dev main button')].find((b) => b.textContent === '5');
     five?.click();

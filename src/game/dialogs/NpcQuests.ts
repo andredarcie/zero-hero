@@ -1,5 +1,6 @@
 import type { HeldItemKind } from '@/game/entities/ItemPickup';
 import { MUSHROOM_KINDS } from '@/game/fungi/fungi';
+import { NEARBY_MUSHROOMS } from '@/game/world/valleyGuidance';
 
 /**
  * AS MISSÕES DOS NPCs — a estrutura, não uma tela.
@@ -131,7 +132,10 @@ export const NPC_QUESTS: Readonly<Record<string, NpcQuest>> = {
     tasks: MUSHROOM_KINDS.map((item) => ({ kind: 'deliver' as const, item, count: 1 })),
     need: 4,
     gift: [{ item: 'knife', count: 1 }],
-    hints: MUSHROOM_KINDS,
+    hints: [
+      ...(Object.keys(NEARBY_MUSHROOMS) as Array<keyof typeof NEARBY_MUSHROOMS>),
+      ...MUSHROOM_KINDS.filter((kind) => !(kind in NEARBY_MUSHROOMS)),
+    ],
   },
   painter: {
     dialog: 'painter',

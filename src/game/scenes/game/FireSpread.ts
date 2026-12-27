@@ -2,7 +2,8 @@
 // fogueiras que seguem o relógio e os vizinhos que as cuidam.
 
 import * as Engine from '@/game/engine';
-import { isNightTime } from '@/game/runtime/timeOfDay';
+import { adventureState } from '@/game/runtime/adventureState';
+import { getDay, getTimeOfDay } from '@/game/runtime/timeOfDay';
 import { CampfireObject } from '@/game/objects/CampfireObject';
 import { getSoundManager } from '@/game/audio/SoundManager';
 import { FireVisitor } from '@/game/entities/FireVisitor';
@@ -13,16 +14,11 @@ import { CARDINAL_DIRS } from './sceneDefs';
 // thing you WATCH travel, fast enough that a fuse pays off inside one held thought. See
 // GameScene.scheduleFireSpread.
 const FIRE_SPREAD_MS = 850;
-/** Até onde o herói vê o vizinho acendendo o fogo: além disso a fogueira só aparece acesa. */
-const FIRE_KEEPER_SEEN_TILES = 22;
-/** O vizinho abaixado, riscando o fogo, antes da primeira chama. */
-const FIRE_KEEPER_STRIKE_MS = 900;
-/** Da primeira chama até a fogueira inteira. */
-const FIRE_KINDLE_MS = 8000;
+
 
 /** O que FireSpread usa de GameScene (e a cena do motor, que ele passa a quem monta objetos do mundo). */
 export type FireSpreadHost = Engine.Scene & Pick<GameScene,
-  'camp' | 'delivery' | 'itemManager' | 'npcManager' | 'playerWorld' | 'props' | 'query' | 'questSetup'
+  'adventure' | 'save' | 'camp' | 'delivery' | 'itemManager' | 'npcManager' | 'playerWorld' | 'props' | 'query' | 'questSetup'
   | 'sparkle' | 'time'
 >;
 
@@ -36,8 +32,10 @@ export class FireSpread {
 
   public lightCampfire(cf: CampfireObject, wx: number, wy: number): void {
     if (cf.isLit) return;
-    this.host.delivery.questEvent({ type: 'light' });
     if (!cf.light()) return;
+    this.startFuel(cf);
+    adventureState().found.add('campfire');
+    this.host.save.persistAdventure();
     getSoundManager().nature.playIgnite();
     this.host.sparkle.spawnFireHitEffect(wx, wy);
     this.host.sparkle.softWash(0xffc86e, 0.12, 900);
@@ -113,7 +111,7 @@ export class FireSpread {
 
     // The destination. Fire stops here — a lit hearth does not go on to burn the world down.
     const campfire = this.host.query.getCampfireAt(wx, wy);
-    if (campfire && !campfire.isLit) {
+    if (campfire && !campfire.isLit && !campfire.isHeldCold) {
       this.lightCampfire(campfire, wx, wy);
       return true;
     }
@@ -121,71 +119,37 @@ export class FireSpread {
     return false;
   }
 
-  /** Apply sunrise/sunset to every ambient fire once per transition, never every frame. */
+  public startFuel(fire: CampfireObject): void {
+    if (!this.host.adventure) return;
+    adventureState().fireUntil[fire.worldX + ',' + fire.worldY] = getDay() + getTimeOfDay() + 0.5;
+  }
+
+  public restoreFuel(): void {
+    if (!this.host.adventure) return;
+    const fuel = adventureState().fireUntil;
+    for (const fire of [...this.host.props.campfires, ...this.host.props.hearths]) {
+      const key = fire.worldX + ',' + fire.worldY;
+      if (fuel[key] === undefined && fire.isLit) this.startFuel(fire);
+      fire.setClockLit(fuel[key] > getDay() + getTimeOfDay());
+    }
+  }
+
   public syncCampfiresToClock(): void {
-    const night = isNightTime();
-    if (night === this.host.props.campfiresFollowNight) return;
-    this.host.props.campfiresFollowNight = night;
-    for (const campfire of this.host.props.campfires) {
-      if (this.keptLitFires.has(campfire)) continue; // aceso por um pedido: o dia nao o apaga
-      if (night) {
-        this.fireKeeperLights(campfire);
-      } else {
-        this.dismissFireKeeper(campfire);
-        campfire.setClockLit(false);
+    if (!this.host.adventure || this.host.camp.rest.isResting) return;
+    const fuel = adventureState().fireUntil;
+    const now = getDay() + getTimeOfDay();
+    for (const fire of [...this.host.props.campfires, ...this.host.props.hearths]) {
+      if (fire === this.host.questSetup.lumberQuest?.fire) continue;
+      const key = fire.worldX + ',' + fire.worldY;
+      if (!fire.isLit) {
+        if (fuel[key]) fuel[key] = 0;
+        continue;
+      }
+      if (fuel[key] <= now) {
+        fire.extinguish();
+        fuel[key] = 0;
+        this.host.save.persistAdventure();
       }
     }
-  }
-
-  /**
-   * QUANDO ANOITECE, O VIZINHO VAI ACENDER A FOGUEIRA DELE. Ele contorna até o lado oposto (colado no fogo como mora, sem
-   * isso não haveria caminhada, e na frente ele cobriria a chama), se abaixa, e o fogo pega aos poucos. Quem o herói não
-   * está vendo não anda: a fogueira só aparece acesa quando ele chegar.
-   */
-  private fireKeeperLights(fire: CampfireObject): void {
-    const hero = this.host.playerWorld;
-    const seen = Math.hypot(hero.worldX - fire.worldX, hero.worldY - fire.worldY) <= FIRE_KEEPER_SEEN_TILES;
-    const owner = seen && !fire.isLit && !fire.isHeldCold && !this.fireKeepers.has(fire)
-      ? this.host.npcManager?.getActiveWorldPositions().find(
-        (n) => Math.max(Math.abs(n.worldX - fire.worldX), Math.abs(n.worldY - fire.worldY)) === 1,
-      )
-      : undefined;
-    if (!owner) {
-      fire.setClockLit(true);
-      return;
-    }
-    const home: [number, number] = [owner.worldX, owner.worldY];
-    const across: [number, number] = [fire.worldX * 2 - home[0], fire.worldY * 2 - home[1]];
-    const seats: Array<[number, number]> = [across];
-    for (const [ox, oy] of [[0, 1], [1, 0], [-1, 0], [0, -1]] as const) seats.push([fire.worldX + ox, fire.worldY + oy]);
-    const free = seats.filter(([x, y]) => !(x === home[0] && y === home[1])
-      && !(x === hero.worldX && y === hero.worldY)
-      && !this.host.query.isSolidForEntities(x, y) && !this.host.itemManager?.hasItemAt(x, y));
-    const path = (free.length > 0 && this.host.camp.visitPath(home, free, [hero.worldX, hero.worldY], [fire.worldX, fire.worldY])) || [home];
-    this.host.npcManager?.setKindAway(owner.kind, true);
-    const visitor = new FireVisitor(this.host, owner.kind, path);
-    const keeper = { visitor, timers: [] as Engine.Time.TimerEvent[] };
-    this.fireKeepers.set(fire, keeper);
-    visitor.arrive(() => {
-      if (this.fireKeepers.get(fire) !== keeper) return;
-      keeper.timers.push(this.host.time.delayedCall(FIRE_KEEPER_STRIKE_MS, () => {
-        if (fire.kindle(FIRE_KINDLE_MS)) getSoundManager().nature.playIgnite();
-        keeper.timers.push(this.host.time.delayedCall(FIRE_KINDLE_MS * 0.6, () => this.dismissFireKeeper(fire)));
-      }));
-    });
-  }
-
-  /** Ele levanta e volta para casa. Se a manhã chegou antes, a fogueira nem chega a acender. */
-  private dismissFireKeeper(fire: CampfireObject): void {
-    const keeper = this.fireKeepers.get(fire);
-    if (!keeper) return;
-    this.fireKeepers.delete(fire);
-    for (const timer of keeper.timers) timer.remove();
-    const { kind } = keeper.visitor;
-    keeper.visitor.leave(() => {
-      // A abertura de uma cena pode ter chamado este mesmo vizinho enquanto ele voltava.
-      if (this.host.questSetup.fireVisitor?.kind === kind || this.host.questSetup.skyVisitor?.kind === kind) return;
-      this.host.npcManager?.setKindAway(kind, false);
-    });
   }
 }

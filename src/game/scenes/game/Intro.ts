@@ -1,13 +1,11 @@
 // A ABERTURA: a primeira vez no vale — o herói chegando pela estrada, o mago que vem a pé, a conversa, e o pular.
 
-import { NPC_VISUALS } from '@/game/constants';
 import { isNightTime, setTimeOfDay } from '@/game/runtime/timeOfDay';
-import { tLines } from '@/game/i18n/i18n';
 import { INTRO_SKIP_CODES, INTRO_SKIP_WINDOW_MS, IntroSkipGate } from '@/game/runtime/introSkip';
 import { isTouchDevice } from '@/game/runtime/PauseMenu';
 import { ControlsHint } from '@/game/runtime/ActionButtons';
 import { getSoundManager } from '@/game/audio/SoundManager';
-import { getDialog, getDialogVoice, getPlayerStart } from '@/game/world/WorldData';
+import { getPlayerStart } from '@/game/world/WorldData';
 import { requestAdventureRespawn } from '@/game/runtime/adventureState';
 import type { GameScene } from '../GameScene';
 import { Billboard3D } from '@/game/render3d/Billboard3D';
@@ -17,8 +15,6 @@ import { INTRO_CLOCK, INTRO_WALK_TILES, OPENING_TALK_KEY } from './sceneDefs';
 const INTRO_SKIP_FADE_MS = 320;
 /** Um passo cansado: bem mais lento que o andar normal. */
 const INTRO_STEP_MS = 520;
-/** De quantos tiles a leste o mago chega andando. */
-const WIZARD_WALK_TILES = 5;
 
 /** O que Intro usa de GameScene. */
 export type IntroHost = Pick<GameScene,
@@ -80,37 +76,17 @@ export class Intro {
     this.host.cinema.scriptFace(0, -1);
     await this.host.cinema.wait(1300);
 
-    // 4. O MAGO: uma figura vem pelo leste, sem pressa nenhuma.
-    this.host.cinema.scriptFace(1, 0);
-    await this.walkWizardIn();
-
-    // 5. A CONVERSA. As faixas saem: a fala precisa do rodape inteiro.
     this.disarmIntroSkip?.();
     this.host.cinema.setLetterbox(false, 700);
-    await this.talkToWizardAtLast();
+    this.finishIntro();
   }
 
-  /** A conversa da abertura e a volta do controle: o fim comum de quem viu a cena e de quem pulou. */
-  private async talkToWizardAtLast(): Promise<void> {
-    const base = getDialog('wizard');
-    const wizardAt = { worldX: this.host.playerWorld.worldX + 1, worldY: this.host.playerWorld.worldY };
-    await new Promise<void>((resolve) => {
-      if (!base) { resolve(); return; }
-      // A abertura já manda o herói para a barraca: a lembrança do mago não acende o "!" de novo.
-      this.host.seenDialogKeys.add('wizard:tent');
-      this.host.dialog.openDialogScript({ ...base, lines: tLines('wizard.intro') }, wizardAt, getDialogVoice('wizard'), resolve);
-    });
-
-    // 6. O CONTROLE VOLTA: o mago fica ali, na beira da estrada, para quem quiser conversar.
-    this.host.npcManager?.setKindHidden('wizard', false);
-    this.wizardStandIn?.destroy();
-    this.wizardStandIn = undefined;
+  private finishIntro(): void {
     this.host.arc.reach('intro');
     void this.host.cinema.dollyTo(1, 1800);
     const shaft = this.host.cinema.moonShaft;
     this.host.cinema.moonShaft = undefined;
     if (shaft) this.host.tweens.add({ targets: shaft, alpha: 0, duration: 2400, onComplete: () => shaft.destroy() });
-    this.host.seenDialogKeys.add(`wizard:${this.host.delivery.wizardLine()}`);
     this.host.view.cutsceneHeroLight = 1;
     this.host.cutsceneActive = false;
     this.host.carry.updateBackItem();
@@ -189,35 +165,7 @@ export class Intro {
     this.host.world3d?.look.setWorldFade(1);
     await this.host.cinema.fadeWorld(1, 0, 700);
     this.openingTalk = false;
-    await this.talkToWizardAtLast();
+    this.finishIntro();
   }
 
-  /** O mago chega a pe pela direita da estrada e para ao lado do heroi. */
-  private walkWizardIn(): Promise<void> {
-    const w3 = this.host.world3d;
-    const visual = NPC_VISUALS.wizard;
-    const endX = this.host.playerWorld.worldX + 1;
-    const y = this.host.playerWorld.worldY;
-    if (!w3) return Promise.resolve();
-    this.wizardStandIn = w3.objects.addBillboard(visual.key, visual.frame ?? 0, { groundShadow: true, reflected: true, outline: true })
-      .setPosition(endX + WIZARD_WALK_TILES, y)
-      .setDisplaySize(1, 1)
-      .setFlipX(true);
-    const standIn = this.wizardStandIn;
-    return new Promise<void>((resolve) => {
-      const k = { t: 0 };
-      this.host.tweens.add({
-        targets: k,
-        t: 1,
-        duration: WIZARD_WALK_TILES * 820,
-        ease: 'Sine.easeOut',
-        onUpdate: () => {
-          standIn.setPosition(endX + WIZARD_WALK_TILES * (1 - k.t), y);
-          // O passo dele e lento e redondo: um quique pequeno por tile.
-          standIn.setElevation(Math.abs(Math.sin(k.t * WIZARD_WALK_TILES * Math.PI)) * 0.05);
-        },
-        onComplete: () => { standIn.setElevation(0); resolve(); },
-      });
-    });
-  }
 }

@@ -110,9 +110,15 @@ export default {
     const mistBefore = await page.evaluate(() => window.gameDebug.valley.gardenMist()?.count ?? 0);
     assert('A névoa cobre o jardim alto antes da subida', mistBefore > 30, String(mistBefore));
 
-    // A CHAVE: o portão não abre sozinho. Quem fecha o último pedido a entrega, e ela abre o portão.
-    const keyText = await page.evaluate(() => window.gameDebug.world.lines('garden.key').join(' '));
-    assert('A fala da chave fala em amizade e natureza, sem contar a surpresa', /chave/i.test(keyText) && /natureza/i.test(keyText) && !/festa|fogueira|encontro/i.test(keyText), keyText);
+    // A CHAVE: o portão não abre sozinho. Ela fica enterrada em (29,43), sem NPCs, e só abre o portão na mão do herói.
+    const soloKey = await page.evaluate(() => ({
+      npcs: window.gameDebug.getState().solo.npcs.length,
+      keySpot: window.gameDebug.getState().solo.keySpot,
+      rockWest: window.gameDebug.world.solid(28, 43),
+    }));
+    assert('A chave fica enterrada em (29,43) com rocha em (28,43) e sem NPCs',
+      soloKey.npcs === 0 && soloKey.keySpot.x === 29 && soloKey.keySpot.y === 43 && soloKey.rockWest,
+      JSON.stringify(soloKey));
     await page.evaluate(([x, y]) => {
       const g = window.gameDebug; window.gameTime.set(0.45);
       g.hero.teleport(x, y, 0, -1);
@@ -171,10 +177,10 @@ export default {
     const edge = await hero();
     assert('Da borda do cume não se pula para baixo', edge.x === hx - 2 && edge.y === hy + 1, JSON.stringify(edge));
 
-    // Os amigos da cena final: do portão até um lugar em volta do fogo, pelas mesmas escadas.
+    // Caminho livre pelas escadas do portão até o cume.
     const path = await page.evaluate(([x, y]) => window.gameDebug.camp.visitPath([x, y + 6], [[x - 1, y + 1], [x + 1, y + 1]], [99, 99], [x, y]), [hx, hy]);
-    log(`  amigos: ${JSON.stringify(path)}`);
-    assert('Os amigos sobem pelas escadas até a fogueira', Array.isArray(path) && path.some(([px, py]) => px === hx && py === hy + 2), JSON.stringify(path));
+    log(`  subida pelas escadas: ${JSON.stringify(path)}`);
+    assert('As escadas ligam o portão até a fogueira do cume', Array.isArray(path) && path.some(([px, py]) => px === hx && py === hy + 2), JSON.stringify(path));
 
     // A escada do cume é fina, da largura de um herói, e é só pedra: sem lanterna nem luz (pedido do autor).
     const stairs = await page.evaluate(([x, y]) => [-1, 0, 1].map((dx) => window.gameDebug.world.stairFoot(x + dx, y + 2)), [hx, hy]);

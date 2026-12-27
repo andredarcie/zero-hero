@@ -1,22 +1,19 @@
+import { adventureState } from '@/game/runtime/adventureState';
 // A MESA E O CAVALETE DA SISI: as flores viram tinta na mesa, as tintas enchem os potes, e o quadro se pinta no
 // cavalete. A horta é a PainterGarden; as falas, a PainterQuest.
 
 import { getSoundManager } from '@/game/audio/SoundManager';
 import type { DialogScript } from '@/game/dialogs/NpcDialogs';
-import { tLines, type I18nLine } from '@/game/i18n/i18n';
 import { DYE_KINDS, DYE_TINTS, PLOT_COUNT } from '@/game/quests/dyePlants';
-import { EASEL_ART_TEXTURE, paintTableTexture, publishEaselArt } from '@/game/render3d/paintTextures';
-import { PaintingOverlay, readPainting } from '@/game/runtime/PaintingOverlay';
+import { EASEL_ART_TEXTURE, EASEL_BLANK_TEXTURE, paintTableTexture, publishBlankEaselArt, publishEaselArt } from '@/game/render3d/paintTextures';
+import { PaintingOverlay } from '@/game/runtime/PaintingOverlay';
 import type { PainterQuest } from './PainterQuest';
 
 export const SIZE_TABLE = 1;
 export const SIZE_EASEL = 1.1;
 /** Pouca tinta, e tinta de sobra: "não sobrou um canto" tem de ser verdade, ela olha para o quadro. */
-const COVERAGE_SPARSE = 0.06;
-const COVERAGE_FULL = 0.8;
 const EASEL_POP_MS = 320;
 /** O tempo de ver o quadro nascer antes de o pincel voar. */
-const BRUSH_AFTER_EASEL_MS = 520;
 const ring = (r: number): Array<readonly [number, number]> => {
   const tiles: Array<readonly [number, number]> = [];
   for (let dy = -r; dy <= r; dy += 1) {
@@ -41,12 +38,11 @@ export class PainterStudio {
     if (!tile) return;
     this.host.save.easel = tile;
     this.host.showEasel(tile);
-    const { easel, npc } = this.host;
+    const { easel } = this.host;
     if (easel) {
       easel.setDisplaySize(SIZE_EASEL * 0.2, SIZE_EASEL * 0.2);
       this.host.host.scene.tweens.add({ targets: easel, displayWidth: SIZE_EASEL, displayHeight: SIZE_EASEL, duration: EASEL_POP_MS, ease: 'Back.easeOut' });
     }
-    if (npc) this.host.host.hop(npc.worldX, npc.worldY);
     this.host.host.sparkle(tile.x, tile.y);
     getSoundManager().work.playBridgePlank();
   }
@@ -59,35 +55,18 @@ export class PainterStudio {
   }
 
   /** A MESA: as flores viram tinta, uma planta por fala, e os potes enchem junto. */
-  public makePaint(base: DialogScript, at: { worldX: number; worldY: number }): void {
+  public makePaint(_base: DialogScript, at: { worldX: number; worldY: number }): void {
     const hero = this.host.host.hero();
     const tile = this.host.tableTile ?? { x: at.worldX, y: at.worldY };
-    this.host.host.removeFromHand('dyeBundle', this.host.host.heldCount('dyeBundle'));
+    this.host.host.removeFromHand('dyeBundle', PLOT_COUNT);
     this.host.host.fling('dyeBundle', hero.x, hero.y, tile.x, tile.y);
     getSoundManager().ui.playItemStash();
-    const lines: I18nLine[] = [
-      ...tLines('npc.painterMake.intro'),
-      ...DYE_KINDS.flatMap((kind) => tLines(`npc.painterMake.${kind}`)),
-      ...tLines('npc.painterMake.binder'),
-      ...tLines('npc.painterMake.brush'),
-    ];
-    const introLines = tLines('npc.painterMake.intro').length;
-    this.host.host.say({
-      ...base,
-      lines,
-      onLine: (index) => {
-        const dye = DYE_KINDS[index - introLines];
-        if (!dye) return;
-        this.fillPots(index - introLines + 1, tile, DYE_TINTS[dye]);
-      },
-    }, at, () => {
-      this.host.save.stage = 'paint';
-      this.host.table?.setTexture(paintTableTexture(PLOT_COUNT), 0);
-      this.placeEasel();
-      this.host.host.persist();
-      this.host.host.scene.time.delayedCall(BRUSH_AFTER_EASEL_MS, () => this.host.resupply('brush', at));
-      this.host.host.markHeard();
-    });
+    DYE_KINDS.forEach((dye, i) => this.fillPots(i + 1, tile, DYE_TINTS[dye]));
+    this.host.save.stage = 'paint';
+    if (!this.host.easel) this.placeEasel();
+    this.host.save.plots = [];
+    if (!this.host.host.owns('brush')) this.host.host.takeIntoHand('brush', 1);
+    this.host.host.persist();
   }
 
   private fillPots(filled: number, tile: { x: number; y: number }, tint: number): void {
@@ -119,13 +98,32 @@ export class PainterStudio {
     this.host.overlay = new PaintingOverlay({
       onStroke: () => sound.work.playSandTrickle(),
       onPick: () => sound.ui.playItemBonk(),
-      onCancel: (canvas) => {
-        this.draft = canvas;
+      onClear: () => {
+        this.host.save.art = undefined;
+        this.draft = undefined;
+        publishBlankEaselArt();
+        this.host.easel?.setTexture(EASEL_BLANK_TEXTURE, 0);
+        this.host.host.refreshCampEasel();
+        this.host.host.persist();
+      },
+      onCancel: () => {
         this.closeEasel();
       },
       onDone: (canvas) => this.finishPainting(canvas),
-    }, this.draft);
+    }, this.draft ? this.copyDraft(this.draft) : undefined);
     return true;
+  }
+
+  public loadArt(image: HTMLImageElement): void {
+    this.draft = this.copyDraft(image);
+  }
+
+  private copyDraft(source: HTMLCanvasElement | HTMLImageElement): HTMLCanvasElement {
+    const canvas = document.createElement('canvas');
+    canvas.width = source.width;
+    canvas.height = source.height;
+    canvas.getContext('2d')?.drawImage(source, 0, 0);
+    return canvas;
   }
 
   private closeEasel(): void {
@@ -137,22 +135,16 @@ export class PainterStudio {
 
   /** Terminou: o desenho vai ao quadro e ao save. O que ela acha dele fica para quando o herói voltar. */
   private finishPainting(canvas: HTMLCanvasElement): void {
-    this.host.save.review = this.readReview(readPainting(canvas));
+    adventureState().found.add('painting');
     publishEaselArt(canvas);
-    this.host.easel?.setTexture(EASEL_ART_TEXTURE, 0);
     this.host.save.art = canvas.toDataURL('image/png');
-    this.draft = undefined;
-    this.host.save.stage = 'review';
+    this.host.host.refreshCampEasel();
+    this.host.easel?.setTexture(EASEL_ART_TEXTURE, 0);
+    this.draft = canvas;
+    this.host.save.stage = 'paint';
     this.closeEasel();
     if (this.host.easelTile) this.host.host.sparkle(this.host.easelTile.x, this.host.easelTile.y);
     this.host.host.persist();
   }
 
-  /** O comentário lê o desenho de verdade: quanto cobriu e que cor mandou. */
-  private readReview(reading: ReturnType<typeof readPainting>): { form: string; color: string } {
-    return {
-      form: reading.coverage < COVERAGE_SPARSE ? 'sparse' : reading.coverage > COVERAGE_FULL ? 'full' : 'middle',
-      color: reading.used.length >= DYE_KINDS.length ? 'all' : reading.dominant,
-    };
-  }
 }

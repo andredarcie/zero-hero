@@ -11,7 +11,7 @@ import { LumberQuest } from '@/game/quests/LumberQuest';
 import { AstronomerQuest } from '@/game/quests/AstronomerQuest';
 import { getSoundManager } from '@/game/audio/SoundManager';
 import type { NpcKind } from '@/game/world/ScreenContent';
-import { getChunkContent, getWorldBounds, getDialog, getDialogVoice } from '@/game/world/WorldData';
+import { getDialog, getFurnaces, getAltars } from '@/game/world/WorldData';
 import { adventureState } from '@/game/runtime/adventureState';
 import { FireVisitor } from '@/game/entities/FireVisitor';
 import { TeaBreak } from '@/game/entities/TeaBreak';
@@ -27,7 +27,7 @@ export type QuestSetupHost = Engine.Scene & Pick<GameScene,
   'actions' | 'adventure' | 'cameraLook' | 'camp' | 'campfireNight' | 'carry' | 'cinema' | 'cutsceneActive'
   | 'debris' | 'delivery' | 'dialog' | 'dialogCam' | 'groundItems' | 'hand' | 'heldItem' | 'hero' | 'inventory'
   | 'itemManager' | 'marks' | 'npcManager' | 'orders' | 'playerWorld' | 'props' | 'query' | 'save'
-  | 'seenDialogKeys' | 'seenItems' | 'sparkle' | 'steps' | 'swing' | 'torch' | 'world3d'
+  | 'seenDialogKeys' | 'seenItems' | 'sparkle' | 'steps' | 'swing' | 'torch' | 'valley' | 'world3d'
 >;
 
 export class QuestSetup {
@@ -92,19 +92,11 @@ export class QuestSetup {
 
   public buildLumberQuest(): void {
     if (!this.host.adventure) return;
-    const bounds = getWorldBounds();
-    let npc: { worldX: number; worldY: number } | undefined;
-    for (let cy = bounds.minCy; cy <= bounds.maxCy; cy += 1) {
-      for (let cx = bounds.minCx; cx <= bounds.maxCx; cx += 1) {
-        const found = getChunkContent(cx, cy).npcs.find((n) => n.type === 'businessMan');
-        if (found) npc = { worldX: found.worldX, worldY: found.worldY };
-      }
-    }
-    if (!npc) return;
+    const npc = { worldX: 53, worldY: 5 };
     const quest = new LumberQuest({
       ...this.questHost(),
-      say: (script, at, onClosed) => this.host.dialog.openDialogScript(script, at, getDialogVoice('businessMan'), onClosed),
-      closeQuest: () => this.host.delivery.questEvent({ type: 'fire' }),
+      say: (_script, _at, onClosed) => { onClosed?.(); },
+      closeQuest: () => {},
       markHeard: () => {
         if (this.lumberQuest) this.host.seenDialogKeys.add(this.lumberQuest.talkKey());
         this.host.save.persistAdventure();
@@ -126,7 +118,7 @@ export class QuestSetup {
         this.host.props.campfires.push(fire);
         return fire;
       },
-      playNight: (night, onDone) => { void this.host.campfireNight.playCampfireNight(night, onDone); },
+      playNight: (_night, onDone) => { onDone(); },
     });
     quest.setDialogBase(() => getDialog('businessMan', LUMBER_DIALOG) as DialogScript);
     this.lumberQuest = quest;
@@ -136,37 +128,30 @@ export class QuestSetup {
   /** A QUEST DA THEA: tudo o que ela precisa da cena passa por aqui (ver AstronomerHost). */
   public buildAstronomerQuest(): void {
     if (!this.host.adventure) return;
-    const bounds = getWorldBounds();
-    let npc: { worldX: number; worldY: number } | undefined;
-    for (let cy = bounds.minCy; cy <= bounds.maxCy; cy += 1) {
-      for (let cx = bounds.minCx; cx <= bounds.maxCx; cx += 1) {
-        const found = getChunkContent(cx, cy).npcs.find((n) => n.type === 'astronaut');
-        if (found) npc = { worldX: found.worldX, worldY: found.worldY };
-      }
-    }
-    if (!npc) return;
+    const npc = { worldX: 41, worldY: 5 };
     const quest = new AstronomerQuest({
       ...this.questHost(),
-      say: (script, at, onClosed) => this.host.dialog.openDialogScript(script, at, getDialogVoice('astronaut'), onClosed),
-      closeQuest: () => this.host.delivery.questEvent({ type: 'sky' }),
+      say: (_script, _at, onClosed) => { onClosed?.(); },
+      closeQuest: () => {},
       markHeard: () => {
         if (this.astronomerQuest) this.host.seenDialogKeys.add(this.astronomerQuest.talkKey());
         this.host.save.persistAdventure();
       },
       hearts: (x, y) => this.host.sparkle.spawnHearts(x, y),
       lookAt: (tile) => { this.host.cameraLook = tile ?? undefined; },
+      showStation: (station, at) => {
+        const prop = station === 'furnace' ? getFurnaces()[0] : getAltars()[0];
+        if (!prop) return;
+        const { worldX: x, worldY: y } = prop;
+        this.host.dialogCam.glanceAt({ x, y }, at, () => this.host.sparkle.spawnGlint(x, y, 0.65, 0.6));
+      },
       seen: (kind) => this.host.seenItems.has(kind),
       isNight: () => isNightTime(),
-      waitForNight: (x, y, onNight, company) => {
+      waitForNight: (x, y, onNight) => {
         this.host.camp.rest.waitForNight(x, y, onNight);
-        if (company) void this.bringMug(company.from, company.beside);
       },
-      sendSkyVisitorHome: () => {
-        const visitor = this.skyVisitor;
-        this.skyVisitor = undefined;
-        visitor?.leave(() => this.host.npcManager?.setKindAway('astronaut', false));
-      },
-      playFarewell: (farewell, onDone) => { void this.host.marks.playStarFarewell(farewell, onDone); },
+      sendSkyVisitorHome: () => {},
+      playFarewell: (_farewell, onDone) => { onDone(); },
       theaGone: () => this.host.npcManager?.setKindHidden('astronaut', true),
     });
     quest.setDialogBase(() => getDialog('astronaut', SKY_DIALOG) as DialogScript);
@@ -195,6 +180,7 @@ export class QuestSetup {
 
   /** ESPERAR A NOITE: ela sobe sem falar nada, senta, e os dois tomam o chá (ver TeaBreak). */
   public async bringMug(from: readonly [number, number], beside: { x: number; y: number }, kind: NpcKind = 'astronaut'): Promise<void> {
+    if (this.host.adventure) return;
     const visitor = this.theaComesTo(from, beside, kind);
     this.fireVisitor = visitor;
     // Quem mora longe demora: a caneca só sai quando ele senta de verdade.
@@ -237,15 +223,7 @@ export class QuestSetup {
   /** A QUEST DA SISI: tudo o que ela precisa da cena passa por aqui (ver PainterHost). */
   public buildPainterQuest(): void {
     if (!this.host.adventure) return;
-    const bounds = getWorldBounds();
-    let npc: { worldX: number; worldY: number } | undefined;
-    for (let cy = bounds.minCy; cy <= bounds.maxCy; cy += 1) {
-      for (let cx = bounds.minCx; cx <= bounds.maxCx; cx += 1) {
-        const found = getChunkContent(cx, cy).npcs.find((n) => n.type === 'painter');
-        if (found) npc = { worldX: found.worldX, worldY: found.worldY };
-      }
-    }
-    if (!npc) return;
+    const npc = { worldX: 17, worldY: 17 };
     const dug = adventureState().dugSpots;
     const quest = new PainterQuest({
       ...this.questHost(),
@@ -253,8 +231,9 @@ export class QuestSetup {
       dugHoles: () => this.host.props.plantSpots.filter((spot) => spot.isHole && dug.has(`${spot.worldX},${spot.worldY}`)).length,
       spotAt: (x, y) => this.host.query.getPlantSpotAt(x, y),
       swing: (x, y) => this.host.swing.swingHeld(x, y),
-      say: (script, at, onClosed) => this.host.dialog.openDialogScript(script, at, getDialogVoice('painter'), onClosed),
-      closeQuest: () => this.host.delivery.questEvent({ type: 'paint' }),
+      say: (_script, _at, onClosed) => { onClosed?.(); },
+      closeQuest: () => {},
+      refreshCampEasel: () => this.host.valley.campPieces?.refreshEasel(),
       markHeard: () => {
         if (this.painterQuest) this.host.seenDialogKeys.add(this.painterQuest.talkKey());
         this.host.save.persistAdventure();

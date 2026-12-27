@@ -31,7 +31,7 @@
   ],
   "npc.radiationSuit.lines": [
     "Olhar|Cogumelo|Mycelium",
-    "Colher|Cogumelo*4",
+    "Colher|Cogumelo*4 / Porcini|Bola branca|Chapéu-de-tinta|Ostra",
     "Faca|Cortar|Cogumelo|Em seguida|Limpar"
   ],
   "npc.radiationSuitDone.lines": [
@@ -62,10 +62,10 @@
     "Ir@270|Ilha|Galho*2|Juntar|Ponte|Morchela"
   ],
   "npc.radiationSuitHint.puffball": [
-    "Ir@315|Mato|Bola branca / Mato|Foice|Alternativa|Fogo"
+    "Ir@270|Olhar|Bola branca"
   ],
   "npc.radiationSuitHint.inkCap": [
-    "Ir@270|Árvore seca|Fogo|Em seguida|Chapéu-de-tinta"
+    "Ir@315|Olhar|Chapéu-de-tinta"
   ],
   "npc.radiationSuitHint.chanterelle": [
     "Ir@270|Pedra|Colocar|Lava|Em seguida|Trilha|Cantharelo"
@@ -74,7 +74,7 @@
     "Ir@225|Lava|Pedra|Machado|Amanita / Amanita|Evitar|Comer"
   ],
   "npc.radiationSuitHint.oyster": [
-    "Ir|Flor|Árvore seca|Ostra"
+    "Ir@45|Olhar|Ostra"
   ],
   "npc.radiationSuitHint.jackOLantern": [
     "Nave|Ir@180|Noite|Cogumelo-lanterna / Cogumelo-lanterna|Evitar|Comer"
@@ -107,7 +107,7 @@
     "Balde|Água|Semente*n"
   ],
   "npc.painterStep.wait": [
-    "Esperar|Alternativa|Descansar|Em seguida|Flor"
+    "Acampamento|Noite|Descansar / Dia|Brotar|Flor"
   ],
   "npc.painterStep.harvest": [
     "Colher|Flor*4 / Flor*4|Entregar|Bancada"
@@ -289,6 +289,9 @@
     "Dia|Noite|Repetir|Obrigado",
     "Caveira|Entregar|Foice / Foice|Cortar|Mato / Acampamento|Brotar",
     "Herói|Criar|Astro / Herói|Descansar / Caveira|Ir"
+  ],
+  "guidance.stack": [
+    "Lenha rachada|Colocar|Fogueira"
   ],
   "garden.key": [
     "Amizade|Entregar|Chave|Em seguida|Jardim aberto"

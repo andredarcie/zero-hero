@@ -1,10 +1,12 @@
 // O CONTEÚDO DE CADA ABA do painel de testes (debug/DevPanel): só desenhar. O que cada botão faz vem do jogo
 // (scenes/game/DevTools), por esta interface; cada ação devolve a frase que o rodapé mostra.
 
+import type { HomeExperience } from '@/game/objects/homeBuilds';
+
 export interface DevPanelApi {
-  quests(): Array<{ dialog: string; name: string; done: boolean; progress: string }>;
-  finishQuest(dialog: string): string;
-  finishAllQuests(): string;
+  experiences(): Array<{ id: HomeExperience; name: string; done: boolean; status: string }>;
+  discoverExperience(id: HomeExperience): string;
+  discoverAllExperiences(): string;
   items(): Array<{ kind: string; name: string; icon: string; tool: boolean; owned: boolean }>;
   held(): string;
   giveItem(kind: string, units: number): string;
@@ -19,7 +21,6 @@ export interface DevPanelApi {
   mowCamp(): string;
   regrowCamp(): string;
   clearPieces(): string;
-  skipDeathNights(): string;
   clock(): string;
   setTime(phase: number): string;
   nextDay(): string;
@@ -36,7 +37,7 @@ export interface DevViewCtx {
   redraw: () => void;
 }
 
-export const DEV_TABS = ['Missões', 'Itens', 'Acampamento', 'Mundo', 'Save'] as const;
+export const DEV_TABS = ['Experiências', 'Itens', 'Acampamento', 'Mundo', 'Save'] as const;
 export type DevTab = (typeof DEV_TABS)[number];
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] => {
@@ -71,18 +72,21 @@ const row = (...children: HTMLElement[]): HTMLDivElement => {
   return r;
 };
 
-const quests = (ctx: DevViewCtx): HTMLElement[] => {
-  const s = section('Pedidos dos vizinhos', 'Concluir um pedido faz o vizinho agradecer na próxima conversa, libera a lembrança dele na bancada e, no último, a chave do jardim.');
-  for (const q of ctx.api.quests()) {
-    const line = el('div', `zh-dev-quest${q.done ? ' zh-done' : ''}`);
+const experiences = (ctx: DevViewCtx): HTMLElement[] => {
+  const s = section(
+    'Experiências do vale',
+    'Registrar uma atividade libera a lembrança dela na bancada. A chave do jardim continua enterrada em (29, 43).',
+  );
+  for (const exp of ctx.api.experiences()) {
+    const line = el('div', `zh-dev-quest${exp.done ? ' zh-done' : ''}`);
     const text = el('div', 'zh-dev-qtext');
-    text.append(el('strong', undefined, q.name), el('span', 'zh-dev-hint', q.done ? 'concluído' : q.progress));
+    text.append(el('strong', undefined, exp.name), el('span', 'zh-dev-hint', exp.status));
     line.appendChild(text);
-    if (!q.done) line.appendChild(button(ctx, 'Concluir', () => ctx.api.finishQuest(q.dialog)));
+    if (!exp.done) line.appendChild(button(ctx, 'Registrar', () => ctx.api.discoverExperience(exp.id)));
     else line.appendChild(el('span', 'zh-dev-check', '✓'));
     s.appendChild(line);
   }
-  s.appendChild(row(button(ctx, 'Concluir todos os pedidos', () => ctx.api.finishAllQuests(), 'zh-dev-btn zh-dev-main')));
+  s.appendChild(row(button(ctx, 'Registrar todas as experiências', () => ctx.api.discoverAllExperiences(), 'zh-dev-btn zh-dev-main')));
   return [s];
 };
 
@@ -145,9 +149,7 @@ const camp = (ctx: DevViewCtx): HTMLElement[] => {
     button(ctx, 'Cortar todo o mato do acampamento', () => ctx.api.mowCamp()),
     button(ctx, 'O mato cortado sem uso volta já', () => ctx.api.regrowCamp()),
   ));
-  const death = section('A Morte e a foice', 'Pula as três noites: as visitas contam como ouvidas e a foice fica guardada.');
-  death.appendChild(row(button(ctx, 'Pular as três noites (ganhar a foice)', () => ctx.api.skipDeathNights(), 'zh-dev-btn zh-dev-main')));
-  return [st, build, death];
+  return [st, build];
 };
 
 const world = (ctx: DevViewCtx): HTMLElement[] => {
@@ -180,7 +182,7 @@ const save = (ctx: DevViewCtx): HTMLElement[] => {
 export const renderTab = (tab: DevTab, ctx: DevViewCtx): HTMLElement[] => {
   if (tab !== 'Save') confirmReset = false;
   switch (tab) {
-    case 'Missões': return quests(ctx);
+    case 'Experiências': return experiences(ctx);
     case 'Itens': return items(ctx);
     case 'Acampamento': return camp(ctx);
     case 'Mundo': return world(ctx);

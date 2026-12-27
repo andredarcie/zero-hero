@@ -16,11 +16,12 @@ import { ShovelStab } from './ShovelStab';
 
 /** O que RelicDig usa de GameScene. */
 export type RelicDigHost = Pick<GameScene,
-  'actions' | 'adventure' | 'carry' | 'chunkManager' | 'cutsceneActive' | 'debris' | 'hand' | 'hero' | 'movementController'
+  'arc' | 'gardenUnlock' | 'actions' | 'adventure' | 'carry' | 'chunkManager' | 'cutsceneActive' | 'debris' | 'hand' | 'hero' | 'movementController'
   | 'playerWorld' | 'props' | 'query' | 'save' | 'sparkle' | 'steps' | 'swing' | 'time' | 'tweens' | 'world3d'
 >;
 
 /** Quantas pazadas até a coisa aparecer (de frente, o golpe de sempre; no pé, a cavada). */
+export const KEY_SPOT = { x: 29, y: 43 };
 const STROKES = 2;
 const FRONT_SWING_MS = 300;
 /**
@@ -58,6 +59,7 @@ export class RelicDig {
       .filter((k) => found.has(k) === dug && this.onSand(RELIC_SPOTS[k]) === sand).map((k) => RELIC_SPOTS[k]);
     this.cracks = new GroundCracks(spots(false, false));
     this.patches = new GroundCracks(spots(true, false), DUG_PATCH_TEXTURE);
+    (this.host.arc.has('gardenKey') ? this.patches : this.cracks).add(KEY_SPOT.x, KEY_SPOT.y);
     this.sandHints = new GroundCracks(spots(false, true), SAND_HINT_TEXTURE);
     this.sandPatches = new GroundCracks(spots(true, true), SAND_DUG_TEXTURE);
   }
@@ -76,8 +78,9 @@ export class RelicDig {
   }
 
   /** A relíquia que ainda está enterrada neste tile. */
-  public buriedAt(x: number, y: number): RelicKind | undefined {
+  public buriedAt(x: number, y: number): RelicKind | 'key' | undefined {
     if (!this.cracks) return undefined;
+    if (x === KEY_SPOT.x && y === KEY_SPOT.y && !this.host.arc.has('gardenKey')) return 'key';
     const kind = relicAt(x, y);
     return kind && !adventureState().found.has(kind) ? kind : undefined;
   }
@@ -135,7 +138,13 @@ export class RelicDig {
    * A COISA PULA DO BURACO: sai da terra pequena, sobe girando e crescendo, e cai na mão do Zero, que dá um pulinho.
    * O save já guarda o achado aqui (um jogo fechado no meio da cerimônia não devolve a trinca).
    */
-  private pop(kind: RelicKind, x: number, y: number): void {
+  private pop(kind: RelicKind | 'key', x: number, y: number): void {
+    if (kind === 'key') {
+      this.host.gardenUnlock.giveGardenKey(undefined);
+      this.busy = false;
+      this.host.cutsceneActive = false;
+      return;
+    }
     adventureState().found.add(kind);
     this.host.save.persistAdventure();
     const sound = getSoundManager();

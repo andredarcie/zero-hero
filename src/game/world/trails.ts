@@ -1,31 +1,34 @@
-// AS TRILHAS FALHAS (pedido do autor, 2026-11-09: "os NPCs têm pouca indicação de como chegar até eles"). Duas
-// estradas de terra, gastas e com trechos sem estrada no meio, que saem da estrada antiga e levam aos dois primeiros
-// pedidos. O Marco e a Thea ficam sem, de propósito: a esses o jogador chega explorando.
-//
-// O TRAÇADO É DO AUTOR: ele desenhou os dois caminhos no /editor, tile a tile, com a cabeça na estaca como marcador,
-// e cada um virou a lista de quinas abaixo (os marcadores saíram do mundo). Aqui mora só o traçado, puro: as quinas,
-// com os cantos arredondados onde o arredondado continua em chão livre. Quem pinta é objects/Trails.
+// As trilhas conectam a estrada antiga aos lugares de trabalho e ao acampamento.
+// Os cantos arredondam onde a curva ainda cabe em chão livre.
 
-import { CHUNK_COLUMNS, CHUNK_ROWS } from '@/game/constants';
+import { CHUNK_COLUMNS, CHUNK_ROWS, SEA_TILE_FRAMES, SOLID_UPPER_FRAMES } from '@/game/constants';
 import { getChunkTerrain, getOccupiedTiles, getTileRelief, getWorldBounds, isWorldDataReady } from '@/game/world/WorldData';
 
 export type TilePoint = { x: number; y: number };
 /** O tile barra a trilha? (árvore, água, serra, peça, NPC, fora do mundo) */
 export type Blocked = (x: number, y: number) => boolean;
 
-/** As quinas dos dois caminhos que o autor desenhou, da estrada antiga (a ponta que sai) ao vizinho (a que chega). */
+/** Os cruzamentos com a estrada, as curvas e o último passo antes dos pontos de interesse. */
 export const AUTHORED_TRAILS: ReadonlyArray<{ id: string; seed: number; corners: ReadonlyArray<readonly [number, number]> }> = [
   // da ponta sul da estrada antiga para oeste, desce um nada, segue rente ao sul e sobe até a reta da Shui
-  { id: 'trail-shui', seed: 41, corners: [[27, 52], [22, 52], [22, 57], [6, 57], [6, 56], [5, 56], [5, 49], [4, 49]] },
+  { id: 'trail-shui', seed: 41, corners: [[30, 52], [22, 52], [22, 57], [6, 57], [6, 56], [5, 56],
+    [5, 49], [4, 49], [4, 46], [2, 46], [2, 43], [5, 43], [5, 41]] },
   // da estrada antiga, no (30,40), para oeste e em escada para noroeste até a Sisi
   {
     id: 'trail-sisi',
     seed: 67,
     corners: [
       [30, 40], [25, 40], [25, 39], [24, 39], [24, 38], [22, 38], [22, 36], [21, 36], [21, 29], [20, 29], [20, 27],
-      [19, 27], [19, 21], [18, 21],
+      [19, 27], [19, 21], [18, 21], [18, 20], [17, 20], [17, 18],
     ],
   },
+  { id: 'trail-thea', seed: 33, corners: [[30, 39], [42, 39], [42, 29], [43, 29], [43, 12], [44, 12],
+    [44, 8], [42, 8], [42, 6], [41, 6]] },
+  { id: 'trail-marco', seed: 52, corners: [[43, 17], [46, 17], [46, 18], [47, 18], [47, 19],
+    [51, 19], [51, 18], [53, 18], [53, 6]] },
+  { id: 'trail-camp', seed: 83, corners: [[30, 50], [31, 50], [31, 51], [34, 51], [34, 52], [38, 52], [38, 56],
+    [39, 56], [39, 57], [46, 57], [46, 58], [51, 58], [51, 59], [57, 59], [57, 53], [56, 53], [56, 52],
+    [55, 52], [55, 48], [54, 48]] },
 ];
 
 /** Todos os tiles do caminho desenhado, na ordem: as quinas ligadas em linha reta (elas andam em cruz, tile a tile). */
@@ -95,7 +98,12 @@ export const valleyBlocked = (): Blocked => {
     const cy = Math.floor(y / CHUNK_ROWS);
     if (cx < b.minCx || cx > b.maxCx || cy < b.minCy || cy > b.maxCy) return true;
     const terrain = getChunkTerrain(cx, cy);
-    if (terrain.collisions[y - cy * CHUNK_ROWS]?.[x - cx * CHUNK_COLUMNS]) return true;
+    const row = y - cy * CHUNK_ROWS;
+    const col = x - cx * CHUNK_COLUMNS;
+    if (terrain.collisions[row]?.[col]) return true;
+    const upper = terrain.upper[row]?.[col];
+    if (upper != null && SOLID_UPPER_FRAMES.has(upper)) return true;
+    if (SEA_TILE_FRAMES.includes(terrain.ground[row]?.[col] ?? -1)) return true;
     if (getTileRelief(x, y) !== 0) return true;
     return occupied.has(`${x},${y}`);
   };
@@ -103,7 +111,7 @@ export const valleyBlocked = (): Blocked => {
 
 export type ValleyTrail = { id: string; seed: number; points: TilePoint[] };
 
-/** As duas trilhas do vale, prontas para pintar (ver objects/Trails). */
+/** As trilhas do vale, prontas para pintar (ver objects/Trails). */
 export const valleyTrails = (): ValleyTrail[] => {
   if (!isWorldDataReady()) return [];
   const blocked = valleyBlocked();

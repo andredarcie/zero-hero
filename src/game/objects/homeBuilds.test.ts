@@ -1,16 +1,18 @@
 import { describe, expect, it } from 'vitest';
 
 import { DECOR_KINDS } from '@/game/entities/ItemPickup';
-import { BENCH_MATERIALS, HOME_BUILDS, canAfford, homeMenu, isBenchMaterial, isHomePiece, refund, spend } from './homeBuilds';
+import {
+  BENCH_MATERIALS, HOME_BUILDS, HOME_EXPERIENCES, canAfford, homeMenu, isBenchMaterial, isHomePiece, refund, spend,
+} from './homeBuilds';
 
 // O QUE O ACAMPAMENTO PODE GANHAR: as construções, pagas com o material que a bancada guarda (só o que o vale nunca
-// deixa acabar), uma nova de cada vez; e os presentes dos vizinhos, que chegam quando o pedido fecha.
+// deixa acabar), uma nova de cada vez; e as lembranças das experiências descobertas no vale.
 
 const none = (): number => 0;
 
 describe('as peças do lar', () => {
   it('toda construção custa só material que nunca acaba, e todo enfeite do caderno tem a sua', () => {
-    for (const b of HOME_BUILDS.filter((x) => !x.gift)) {
+    for (const b of HOME_BUILDS.filter((x) => !x.experience)) {
       expect(Object.keys(b.cost ?? {}).length, b.kind).toBeGreaterThan(0);
       for (const m of Object.keys(b.cost ?? {})) expect(isBenchMaterial(m), `${b.kind}: ${m}`).toBe(true);
     }
@@ -18,14 +20,20 @@ describe('as peças do lar', () => {
     expect(isHomePiece('sword')).toBe(false);
   });
 
-  it('cada vizinho com pedido deixa uma lembrança, de graça', () => {
-    const gifts = HOME_BUILDS.filter((b) => b.gift);
-    expect(gifts.map((b) => b.gift).sort()).toEqual(['astronaut', 'businessMan', 'painter', 'radiationSuit']);
-    for (const g of gifts) expect(g.cost).toBeUndefined();
+  it('cada experiência do vale libera uma lembrança gratuita na bancada', () => {
+    const mementos = HOME_BUILDS.filter((b) => b.experience);
+    expect(mementos.map((b) => b.experience).sort()).toEqual([...HOME_EXPERIENCES].sort());
+    expect(mementos.map((b) => [b.experience, b.kind])).toEqual([
+      ['foraging', 'rack'],
+      ['painting', 'easel'],
+      ['campfire', 'woodpile'],
+      ['telescope', 'chart'],
+    ]);
+    for (const m of mementos) expect(m.cost).toBeUndefined();
   });
 
-  it('a bancada mostra o que já se fez e UMA construção nova, e os presentes dos pedidos fechados', () => {
-    const recipes = HOME_BUILDS.filter((b) => !b.gift).map((b) => b.kind);
+  it('a bancada mostra o que já se fez, UMA construção nova e as lembranças das experiências descobertas', () => {
+    const recipes = HOME_BUILDS.filter((b) => !b.experience).map((b) => b.kind);
     const built = new Set<string>();
     for (const kind of recipes) {
       const menu = homeMenu(built, () => false, none, {});
@@ -33,9 +41,9 @@ describe('as peças do lar', () => {
       expect(menu.at(-1)?.next).toBe(true);
       built.add(kind);
     }
-    const all = homeMenu(built, (q) => q === 'painter', none, {});
+    const all = homeMenu(built, (exp) => exp === 'painting', none, {});
     expect(all.map((e) => e.kind)).toEqual([...recipes, 'easel']);
-    expect(all.find((e) => e.kind === 'easel')).toMatchObject({ state: 'ready', next: false });
+    expect(all.find((e) => e.kind === 'easel')).toMatchObject({ state: 'ready', next: false, experience: 'painting' });
   });
 
   it('a carta diz se dá para pagar', () => {
@@ -48,12 +56,12 @@ describe('as peças do lar', () => {
     const built = new Set(['log', 'sign', 'tub']);
     const placed = new Set<string>(['log', 'sign', 'easel']);
     const count = (k: string): number => (placed.has(k) ? 1 : 0);
-    const menu = homeMenu(built, (q) => q === 'painter', count, { wood: 9 });
+    const menu = homeMenu(built, (exp) => exp === 'painting', count, { wood: 9 });
     expect(menu.map((e) => e.kind)).toEqual(['tub', 'sundial']);
     expect(menu.find((e) => e.kind === 'sundial')?.next).toBe(true);
     placed.delete('sign');
     placed.delete('easel');
-    const back = homeMenu(built, (q) => q === 'painter', count, { wood: 9 });
+    const back = homeMenu(built, (exp) => exp === 'painting', count, { wood: 9 });
     expect(back.map((e) => e.kind)).toEqual(['sign', 'tub', 'sundial', 'easel']);
   });
 

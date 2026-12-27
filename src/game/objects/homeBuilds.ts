@@ -4,8 +4,8 @@
  * que ele escolhe. Duas origens:
  *   • a CONSTRUÇÃO, paga com o material guardado na bancada — sempre o que o vale nunca deixa acabar (graveto, pedra,
  *     carvão e minério: a árvore seca rebrota e as rochas voltam), para o lar crescer também depois do fim;
- *   • o PRESENTE de um vizinho, que chega quando o pedido dele fecha e não custa nada — mas só vale quando o herói o
- *     põe no acampamento com a mão dele.
+ *   • a LEMBRANÇA de uma experiência vivida no vale (colheita, pintura, fogueira ou telescópio), que não custa material
+ *     e fica à espera na bancada para o herói pôr onde quiser.
  *
  * CADA PEÇA UMA VEZ SÓ (pedido do autor, 2026-11-17: "cada item só pode ser construído uma vez, e ele sai da lista; se
  * eu destruir, ele volta para a lista"): a peça posta some da bancada; mudá-la de lugar continua de graça; DESMONTÁ-LA
@@ -19,6 +19,10 @@ export type HomePieceKind =
   | 'log' | 'sign' | 'tub' | 'sundial' | 'cairn' | 'lantern' | 'flowerPot' | 'windChime'
   | 'rack' | 'easel' | 'woodpile' | 'chart';
 
+/** As atividades descobertas no vale que liberam lembranças gratuitas na bancada. */
+export type HomeExperience = 'foraging' | 'painting' | 'campfire' | 'telescope';
+export const HOME_EXPERIENCES: readonly HomeExperience[] = ['foraging', 'painting', 'campfire', 'telescope'];
+
 /** O que a bancada guarda: o material das construções. */
 export type BenchMaterial = 'wood' | 'stone' | 'charcoal' | 'ore';
 export const BENCH_MATERIALS: readonly BenchMaterial[] = ['wood', 'stone', 'charcoal', 'ore'];
@@ -29,13 +33,13 @@ export type BenchStock = Readonly<Partial<Record<BenchMaterial, number>>>;
 
 export interface HomeBuild {
   kind: HomePieceKind;
-  /** O preço, em material da bancada. Ausente = presente de um vizinho. */
+  /** O preço, em material da bancada. Ausente = lembrança liberada por experiência. */
   cost?: BenchStock;
-  /** O pedido (dialogs/NpcQuests) que dá esta peça. */
-  gift?: string;
+  /** A experiência descoberta no vale que libera esta lembrança. */
+  experience?: HomeExperience;
 }
 
-/** A ESCADA das construções, na ordem em que se abrem; depois, os presentes (um por vizinho com pedido). */
+/** A ESCADA das construções, na ordem em que se abrem; depois, as lembranças (uma por experiência do vale). */
 export const HOME_BUILDS: readonly HomeBuild[] = [
   // O tronco de sentar ao lado do fogo. (Havia também o banquinho, e saiu a pedido do autor, 2026-11-17: o tronco já
   // senta — duas peças com o mesmo gesto são uma a mais. Num save antigo, o banquinho posto vira tronco: adventureState.)
@@ -51,11 +55,11 @@ export const HOME_BUILDS: readonly HomeBuild[] = [
   { kind: 'flowerPot', cost: { stone: 1, charcoal: 1 } },
   // As lascas de minério penduradas num graveto.
   { kind: 'windChime', cost: { wood: 1, ore: 1 } },
-  // As lembranças dos pedidos: o varal da Shui, o quadro da Sisi, a lenha do Marco, o mapa de estrelas da Thea.
-  { kind: 'rack', gift: 'radiationSuit' },
-  { kind: 'easel', gift: 'painter' },
-  { kind: 'woodpile', gift: 'businessMan' },
-  { kind: 'chart', gift: 'astronaut' },
+  // As lembranças das experiências descobertas no vale: colheita, pintura, fogueira e telescópio.
+  { kind: 'rack', experience: 'foraging' },
+  { kind: 'easel', experience: 'painting' },
+  { kind: 'woodpile', experience: 'campfire' },
+  { kind: 'chart', experience: 'telescope' },
 ];
 
 export const homeBuild = (kind: HomePieceKind): HomeBuild =>
@@ -87,7 +91,7 @@ export type HomeMenuState = 'ready' | 'lacking';
 export interface HomeMenuEntry {
   kind: HomePieceKind;
   cost?: BenchStock;
-  gift?: string;
+  experience?: HomeExperience;
   state: HomeMenuState;
   /** A construção nova da escada (a carta que a mesa está oferecendo agora). */
   next: boolean;
@@ -95,21 +99,21 @@ export interface HomeMenuEntry {
 
 /**
  * O QUE A BANCADA MOSTRA: as construções já feitas uma vez, mais a PRIMEIRA que falta (onze cartas de uma vez eram uma
- * parede — a lei da mesa, ver toolboxRecipes.catalogSteps), e os presentes dos pedidos já fechados — MENOS o que está
- * no acampamento (ou levantado na mão para mudar de lugar): cada peça existe uma vez só. A escada anda pelo `built` (o
- * que já foi feito alguma vez), então desmontar uma peça a devolve à lista sem fechar a próxima.
+ * parede — a lei da mesa, ver toolboxRecipes.catalogSteps), e as lembranças das experiências já descobertas — MENOS o
+ * que está no acampamento (ou levantado na mão para mudar de lugar): cada peça existe uma vez só. A escada anda pelo
+ * `built` (o que já foi feito alguma vez), então desmontar uma peça a devolve à lista sem fechar a próxima.
  */
 export const homeMenu = (
   built: ReadonlySet<string>,
-  questDone: (quest: string) => boolean,
+  experienced: (experience: HomeExperience) => boolean,
   placed: (kind: HomePieceKind) => number,
   stock: BenchStock,
 ): HomeMenuEntry[] => {
   const out: HomeMenuEntry[] = [];
   let offered = false;
   for (const b of HOME_BUILDS) {
-    if (b.gift) {
-      if (!questDone(b.gift)) continue;
+    if (b.experience) {
+      if (!experienced(b.experience)) continue;
     } else if (!built.has(b.kind)) {
       if (offered) continue;
       offered = true;
@@ -118,8 +122,8 @@ export const homeMenu = (
     out.push({
       kind: b.kind,
       cost: b.cost,
-      gift: b.gift,
-      next: !b.gift && !built.has(b.kind),
+      experience: b.experience,
+      next: !b.experience && !built.has(b.kind),
       state: canAfford(b.cost, stock) ? 'ready' : 'lacking',
     });
   }

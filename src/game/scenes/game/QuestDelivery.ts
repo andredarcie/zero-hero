@@ -3,13 +3,14 @@
 
 import { UNIT_PACK_KINDS } from '@/game/constants';
 import type { HeldItemKind } from '@/game/entities/ItemPickup';
-import { tLines } from '@/game/i18n/i18n';
+import { t, tLines, type I18nLine } from '@/game/i18n/i18n';
 import { isMushroomKind } from '@/game/fungi/fungi';
 import { getSoundManager } from '@/game/audio/SoundManager';
 import { getDialog, getDialogVoice } from '@/game/world/WorldData';
 import { adventureState } from '@/game/runtime/adventureState';
-import { allQuestsDone, questDeliveriesDue, recordQuestEvent, type QuestEvent } from '@/game/runtime/QuestLog';
-import { questFor } from '@/game/dialogs/NpcQuests';
+import { allQuestsDone, isQuestDone, questDeliveriesDue, recordQuestEvent, type QuestEvent } from '@/game/runtime/QuestLog';
+import { NPC_QUESTS } from '@/game/dialogs/NpcQuests';
+import { GUIDE_SYMBOLS, type ValleyDestination } from '@/game/world/valleyGuidance';
 import { DEATH_VISIT_KEY, DEATH_VISITS } from '@/game/systems/Resting';
 import type { GameScene } from '../GameScene';
 import { FORAGER_DIALOG } from './sceneDefs';
@@ -39,22 +40,43 @@ export class QuestDelivery {
     return 'guide';
   }
 
+  private wizardDestination(): ValleyDestination | undefined {
+    if (this.host.arc.has('ending')) return undefined;
+    if (this.host.arc.has('gate')) return 'hearth';
+    if (allQuestsDone()) return 'garden';
+    if (!isQuestDone(NPC_QUESTS.radiationSuit)) return 'shui';
+    const paintGrowing = adventureState().paintQuest.stage === 'grow';
+    if (!isQuestDone(NPC_QUESTS.painter) && !paintGrowing) return 'sisi';
+    if (!isQuestDone(NPC_QUESTS.businessMan)) return 'marco';
+    if (!isQuestDone(NPC_QUESTS.astronaut)) return 'thea';
+    return paintGrowing ? 'camp' : 'sisi';
+  }
+
+  public wizardTalkKey(): string {
+    return `wizard:${this.wizardDestination() ?? 'after'}`;
+  }
+
+  public wizardDirections(): I18nLine[] {
+    const destination = this.wizardDestination();
+    if (!destination) return tLines('wizard.after');
+    const symbols = destination === 'garden'
+      ? 'Chave|Ir|Portão'
+      : `Trilha|Ir|${GUIDE_SYMBOLS[destination]}`;
+    return [{ speaker: 'npc', text: t(`guidance.destination.${destination}`), symbols }];
+  }
+
   public openWizardDialog(npcWorld: { worldX: number; worldY: number }): void {
-    if (this.host.dialog.dialogOpen) return;
+    if (this.host.adventure || this.host.dialog.dialogOpen) return;
     const base = getDialog('wizard');
     if (!base) return;
-    const line = this.wizardLine();
-    this.host.seenDialogKeys.add(`wizard:${line}`);
+    this.host.seenDialogKeys.add(this.wizardTalkKey());
     this.host.save.persistAdventure();
-    this.host.dialog.openDialogScript({ ...base, lines: tLines(`wizard.${line}`) }, npcWorld, getDialogVoice('wizard'));
+    this.host.dialog.openDialogScript({ ...base, lines: this.wizardDirections() }, npcWorld, getDialogVoice('wizard'));
   }
 
   /** O presente que este NPC ainda tem para dar (a ferramenta do pedido), se tiver. */
-  public pendingGift(dialogId: string): Array<{ item: HeldItemKind; count: number }> | undefined {
-    if (!this.host.adventure) return undefined;
-    const quest = questFor(dialogId);
-    if (!quest?.gift || adventureState().giftsGiven.has(dialogId)) return undefined;
-    return quest.gift;
+  public pendingGift(_dialogId: string): Array<{ item: HeldItemKind; count: number }> | undefined {
+    return undefined;
   }
 
   /**
@@ -96,29 +118,17 @@ export class QuestDelivery {
    * ultimo, o portao do jardim se abre.
    */
   public celebrateQuestDone(_npcWorld: { worldX: number; worldY: number } | undefined): void {
-    // A LEMBRANÇA de quem pediu não aparece mais sozinha no acampamento (pedido do autor, 2026-11-17): ela fica à espera
-    // na bancada, como presente, e é o jogador quem a põe (objects/homeBuilds, scenes/game/BuildMode).
+    if (this.host.adventure) return;
     this.host.marks.refreshQuestMarks();
     getSoundManager().ui.playSingingBowl();
     this.host.sparkle.spawnGrowSparkle(this.host.playerWorld.worldX, this.host.playerWorld.worldY);
-    // O primeiro favor traz o gato: o vale decidiu que o cavaleiro fica.
-    this.host.time.delayedCall(1200, () => this.host.camp.catCare.ensure(true));
-    // O ÚLTIMO PEDIDO: quem o fechou acabou de dizer, na fala final, que o herói pode andar pelo jardim alto, e
-    // entrega a chave (isLastQuest). O portão não abre sozinho: abre com ela.
-    if (allQuestsDone() && !this.host.arc.has('gardenKey')) this.host.time.delayedCall(500, () => this.host.gardenUnlock.giveGardenKey(_npcWorld));
   }
 
-  /**
-   * O FUNIL. Fora da aventura ele não existe: o contador mora no save, e um level ou uma corrida
-   * do explorador escrevendo nele sujaria a aventura de quem só foi jogar um puzzle.
-   */
   public questEvent(event: QuestEvent): void {
-    if (!this.host.adventure) return;
+    if (this.host.adventure) return;
     const { moved, closed } = recordQuestEvent(event);
     if (!moved) return;
     this.host.save.persistAdventure();
-    // Uma tarefa sem entrega (o canteiro brotando) pode fechar o pedido no meio do mundo, longe
-    // de quem pediu: o vale reage na hora, e o obrigado espera a próxima conversa.
     if (closed.length > 0) this.celebrateQuestDone(undefined);
   }
 
@@ -134,7 +144,7 @@ export class QuestDelivery {
    * falar outra coisa: a resposta chega junto com o preço.
    */
   public settleQuestDelivery(dialogId: string): { kind: HeldItemKind; closed: boolean } | null {
-    if (!this.host.adventure) return null;
+    if (this.host.adventure) return null;
     const held = this.host.heldItem;
     if (held === 'none') return null;
     const due = questDeliveriesDue(dialogId).find((d) => d.item === held);
@@ -155,7 +165,7 @@ export class QuestDelivery {
 
   /** A cesta inteira para a Shui, antes ou depois de fechar o pedido: as opcionais também contam. */
   public settleBasket(dialogId: string): { kinds: HeldItemKind[]; closed: boolean } | null {
-    if (!this.host.adventure || dialogId !== FORAGER_DIALOG) return null;
+    if (this.host.adventure || dialogId !== FORAGER_DIALOG) return null;
     const st = adventureState();
     if (st.basket.length === 0) return null;
     const kinds = [...st.basket];

@@ -3,9 +3,13 @@ import { beforeAll, describe, expect, it } from 'vitest';
 
 import { isMushroomKind } from '@/game/fungi/fungi';
 import { t } from '@/game/i18n/i18n';
+import { pieceTexture } from '@/game/objects/CampPieces';
+import { EASEL_ART_TEXTURE } from '@/game/render3d/paintTextures';
 import { isReducedMotion, setReducedMotion } from '@/game/runtime/accessibility';
+import { adventureState } from '@/game/runtime/adventureState';
+import { KEY_SPOT } from '@/game/scenes/game/RelicDig';
 import { canStep } from '@/game/world/relief';
-import { getNpcHome } from '@/game/world/WorldData';
+
 import { crackTiles } from '@/game/quests/PainterCracks';
 import { getCameraZoom, setCameraZoom } from '@/game/runtime/graphicsSettings';
 import type { GameScene } from '@/game/scenes/GameScene';
@@ -13,7 +17,7 @@ import { bootGame, type BootedGame } from '@/test-support/game';
 import type { TestPage } from '@/test-support/nodeHost';
 
 // O JOGO JOGADO, sem navegador: o mesmo jogo do navegador montado na plataforma dos testes. O herói passa pela
-// abertura, anda pelo grid, esbarra no que é sólido, conversa, pausa, vê a hora passar — e cada passo é cobrado no
+// abertura, anda pelo grid, esbarra no que é sólido, pausa, vê a hora passar — e cada passo é cobrado no
 // estado que o jogo mesmo publica (o `gameDebug` dos playtests) e no DOM das telas.
 
 const KEY = { Z: 90, X: 88, ESC: 27, LEFT: 37, UP: 38, RIGHT: 39, DOWN: 40 } as const;
@@ -221,6 +225,7 @@ describe('as ferramentas ficam com ele', () => {
   it('com material nas costas, ele desce aos pés e a ferramenta sobe; o Z o pega de volta e guarda a ferramenta', () => {
     const s = scene();
     s.inventory.clear();
+    const originalTools = items().ground().filter(i => i.kind === 'axe' || i.kind === 'pickaxe');
     items().hold('pickaxe');
     items().take('stone');
     expect(items().held()).toBe('stone');
@@ -240,7 +245,7 @@ describe('as ferramentas ficam com ele', () => {
     press(KEY.Z);
     expect(items().held()).toBe('stone');
     expect(items().kept()).toEqual(expect.arrayContaining(['axe', 'pickaxe']));
-    expect(items().ground().some((i) => i.kind === 'axe' || i.kind === 'pickaxe')).toBe(false);
+    expect(items().ground().filter(i => i.kind === 'axe' || i.kind === 'pickaxe')).toEqual(originalTools);
     expect(s.hand.itemGetOpen).toBe(false);
   });
 
@@ -264,11 +269,11 @@ describe('as ferramentas ficam com ele', () => {
 });
 
 describe('a pá, o pousar e o arbusto seco', () => {
-  it('perto da Sisi, a pá só cava nas quatro covas rachadas (fora delas, só nas trincas das relíquias)', () => {
+  it('no ateliê, a pá só cava nas quatro covas rachadas (fora delas, só nas trincas das relíquias)', () => {
     const s = scene();
     s.inventory.clear();
     items().hold('shovel');
-    const covas = crackTiles(getNpcHome('painter')!);
+    const covas = crackTiles({ worldX: 17, worldY: 17 });
     // Perto delas: o chão só existe (e só se cava) nos chunks carregados em volta do herói.
     window.gameDebug!.hero!.teleport(covas[0].x, covas[0].y + 2, 0, -1);
     booted.tick(10);
@@ -287,7 +292,7 @@ describe('a pá, o pousar e o arbusto seco', () => {
     s.inventory.clear();
     s.inventory.keep('shovel');
     s.carry.updateBackItem();
-    const cova = crackTiles(getNpcHome('painter')!)[0];
+    const cova = crackTiles({ worldX: 17, worldY: 17 })[0];
     // Em cima dela, olhando para o sul (para longe das outras covas).
     window.gameDebug!.hero!.teleport(cova.x, cova.y, 0, 1);
     booted.tick(10);
@@ -333,45 +338,63 @@ describe('a pá, o pousar e o arbusto seco', () => {
   });
 });
 
-describe('conversar', () => {
-  it('a fala do NPC abre no DOM, e o Z anda as falas até fechar', async () => {
-    expect(window.gameDebug!.openDialog('wizard')).toBe(true);
-    booted.tick(5);
-    expect(state().dialogOpen).toBe(true);
-    expect(document.querySelector('.zh-dlg-panel')).not.toBeNull();
-    expect(document.querySelector<HTMLImageElement>('.zh-dlg-portrait')?.alt.length).toBeGreaterThan(0);
-    let presses = 0;
-    await booted.until(() => {
-      if (state().dialogOpen) { press(KEY.Z); presses++; }
-      return !state().dialogOpen;
-    }, 3000);
+describe('vale solitário', () => {
+  it('a aventura não instancia moradores, visitantes nem o gato', () => {
+    const s = scene();
+    expect(s.npcManager?.getActiveWorldPositions()).toEqual([]);
+    expect(s.questSetup.fireVisitor).toBeUndefined();
+    expect(s.questSetup.skyVisitor).toBeUndefined();
+    expect(window.gameDebug!.camp!.cat!()).toBeNull();
     expect(state().dialogOpen).toBe(false);
-    expect(presses).toBeGreaterThan(1);
-  }, 60_000);
+  });
 
-  it('a caixa revela um símbolo de cada vez e permite completar a fala com Z', async () => {
-    expect(window.gameDebug!.openDialog('blackCat')).toBe(true);
-    booted.tick(5);
-    const visible = () => document.querySelectorAll('.zh-dlg-body .zh-valley-glyph.zh-on').length;
-    await booted.until(() => visible() >= 1, 100);
-    expect(visible()).toBe(1);
-    expect(document.querySelector('.zh-dlg-body')?.textContent).toBe('');
-    press(KEY.Z);
-    expect(visible()).toBe(document.querySelectorAll('.zh-dlg-body .zh-valley-glyph').length);
-    window.gameDebug!.closeDialog();
-    booted.tick(5);
-  }, 60_000);
+  it('descobrir todas as experiências libera lembranças na bancada, mas a chave continua enterrada em (29,43)', () => {
+    const s = scene();
+    const st = adventureState();
+    const prevFound = new Set(st.found);
+    const prevStage = st.skyQuest.stage;
+    const prevArt = st.paintQuest.art;
+    expect(KEY_SPOT).toEqual({ x: 29, y: 43 });
+    expect(s.query.getRockAt(28, 43)?.blocking).toBe(true);
+    expect(s.relics.buriedAt(29, 43)).toBe('key');
 
-  it('cada vizinho tem fala', () => {
-    const kinds = window.gameDebug!.listNpcKinds();
-    expect(kinds.length).toBeGreaterThan(3);
-    for (const kind of kinds.slice(0, 4)) {
-      expect(window.gameDebug!.openDialog(kind)).toBe(true);
-      booted.tick(2);
-      window.gameDebug!.closeDialog();
-      booted.tick(2);
+    for (const exp of ['foraging', 'painting', 'campfire', 'telescope'] as const) st.found.add(exp);
+    s.delivery.questEvent({ type: 'paint' });
+    s.delivery.questEvent({ type: 'fire' });
+    s.delivery.questEvent({ type: 'sky' });
+    booted.tick(5);
+
+    expect(s.inventory.owns('key')).toBe(false);
+    expect(s.arc.has('gardenKey')).toBe(false);
+    expect(s.relics.buriedAt(29, 43)).toBe('key');
+
+    const cards = s.camp.build.view().cards;
+    for (const kind of ['rack', 'easel', 'woodpile', 'chart']) {
+      expect(cards.some((c) => c.kind === kind && c.memento && c.state === 'ready'), kind).toBe(true);
     }
-    expect(state().dialogOpen).toBe(false);
+
+    st.paintQuest.art = 'data:image/png;base64,iVBORw0KGgo=';
+    expect(pieceTexture('easel')).toBe(EASEL_ART_TEXTURE);
+
+    st.found = prevFound;
+    st.skyQuest.stage = prevStage;
+    st.paintQuest.art = prevArt;
+  });
+
+  it('segurar um cogumelo da cesta não trava a troca automática de ferramenta e o devolve à cesta', () => {
+    const s = scene();
+    const st = adventureState();
+    const prevBasket = [...st.basket];
+    s.inventory.clear();
+    s.inventory.keep('shovel');
+    s.hand.takeIntoHand('porcini', 1);
+    expect(items().held()).toBe('porcini');
+    expect(s.swing.equip('shovel')).toBe(true);
+    expect(items().held()).toBe('shovel');
+    expect(st.basket).toContain('porcini');
+    s.inventory.clear();
+    s.carry.updateBackItem();
+    st.basket = prevBasket;
   });
 });
 
@@ -402,13 +425,10 @@ describe('o tempo e as tarefas', () => {
     expect(window.gameTime!.get().day).toBe(3);
   });
 
-  it('o caderno de missões lista os pedidos, cada um com as tarefas', () => {
-    const quests = window.gameDebug!.quests();
-    expect(quests.length).toBeGreaterThan(0);
-    for (const q of quests) {
-      expect(typeof q.dialog).toBe('string');
-      expect(Array.isArray(q.tasks)).toBe(true);
-    }
+  it('o caderno lista atividades opcionais sem exigir estado de pedido', () => {
+    const pages = scene().camp.notebook.view().pages;
+    const kinds = new Set(pages.map((page) => page.kind));
+    for (const kind of ['campfire', 'foraging', 'painting', 'observing']) expect(kinds.has(kind)).toBe(true);
   });
 
   it('o mapa responde o que cada mão faz em cada tile', () => {

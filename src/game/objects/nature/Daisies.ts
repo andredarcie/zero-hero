@@ -9,7 +9,7 @@ import { TILESET as P, hash, sprite, window01, type NatureFrame, type NatureSyst
 /**
  * AS MARGARIDAS QUE DORMEM (sugestão 8). A margarida de verdade fecha as pétalas brancas por cima do miolo amarelo ao
  * anoitecer e quando chove, e abre de novo com o sol — o nome inglês dela, daisy, vem de "day's eye", o olho do dia.
- *   · touceiras de 3 a 5 pelos campos, em tiles livres, sempre nos mesmos lugares;
+ *   · touceiras de 2 a 3 no prado, em tiles livres, sempre nos mesmos lugares;
  *   · ABREM devagar de manhã, FECHAM no fim da tarde, cada uma um pouco no seu tempo; e fecham na chuva;
  *   · balançam com o vento. No inverno não há.
  * É o contrário da flor-da-lua do jogo (objects/Moonflower), que abre de noite.
@@ -51,6 +51,8 @@ interface Daisy { bb: Billboard3D; lag: number; sway: number }
 /** Quantos tiles em volta do herói têm touceira (a conta é fixa por tile: elas não mudam de lugar). */
 const RX = 9;
 const RY = 6;
+const CLUMP_CHANCE = 0.05;
+const FLOWERS_PER_CLUMP = { min: 2, max: 3 };
 
 export class Daisies implements NatureSystem {
   private readonly clumps = new Map<string, Daisy[]>();
@@ -93,14 +95,15 @@ export class Daisies implements NatureSystem {
     const keep = new Set<string>();
     for (let y = cy - RY; y <= cy + RY; y += 1) {
       for (let x = cx - RX; x <= cx + RX; x += 1) {
-        if (hash(x, y, 81) > 0.075) continue;
+        if (hash(x, y, 81) > CLUMP_CHANCE) continue;
         const key = `${x},${y}`;
         keep.add(key);
         if (this.clumps.has(key)) continue;
         if (!f.host.isFree(x, y)) { this.clumps.set(key, []); continue; }
-        const n = 3 + Math.floor(hash(x, y, 82) * 3);
+        const { min, max } = FLOWERS_PER_CLUMP;
+        const flowerCount = min + Math.floor(hash(x, y, 82) * (max - min + 1));
         const clump: Daisy[] = [];
-        for (let i = 0; i < n; i += 1) {
+        for (let i = 0; i < flowerCount; i += 1) {
           const bb = world3d().objects.addBillboard(FRAMES[0], 0, { depthLayer: 'ground' })
             .setDisplaySize(5 / 16, 5 / 16)
             .setPosition(x + (hash(x, i, 83) - 0.5) * 0.7, y + (hash(i, y, 84) - 0.5) * 0.6);

@@ -20,12 +20,13 @@ const setup = () => {
     title: 'Construir',
     stock: [{ icon: '', label: 'Graveto', count: 2 }],
     cards: [
-      { kind: 'log', icon: '', name: 'Tronco', needs: [{ icon: '', label: 'Graveto', need: 2, have: 2 }], gift: false, state: 'ready', next: false },
-      { kind: 'tub', icon: '', name: 'Tina de tingir', needs: [{ icon: '', label: 'Graveto', need: 3, have: 2 }], gift: false, state: 'lacking', next: true },
+      { kind: 'log', icon: '', name: 'Tronco', needs: [{ icon: '', label: 'Graveto', need: 2, have: 2 }], memento: false, state: 'ready', next: false },
+      { kind: 'tub', icon: '', name: 'Tina de tingir', needs: [{ icon: '', label: 'Graveto', need: 3, have: 2 }], memento: false, state: 'lacking', next: true },
+      { kind: 'easel', icon: '', name: 'Quadro', needs: [], memento: true, state: 'ready', next: false },
     ],
     cells,
     holding: holding ? { kind: holding, icon: '' } : null,
-    texts: { choose: 'c', place: 'p', move: 'm', empty: 'e', gift: 'g', scrap: 'Desmontar', back: 'Voltar', done: 'Pronto' },
+    texts: { choose: 'c', place: 'p', move: 'm', empty: 'e', memento: 'lembrança', scrap: 'Desmontar', back: 'Voltar', done: 'Pronto' },
   });
   const cb: BuildCallbacks = {
     read: view,
@@ -55,12 +56,13 @@ describe('BuildOverlay', () => {
     return s;
   };
 
-  it('mostra uma carta por peça, com o preço, e marca o que falta', () => {
+  it('mostra uma carta por peça, com o preço ou lembrança, e marca o que falta', () => {
     const { overlay } = open();
     const cards = overlay.element.querySelectorAll<HTMLElement>('.zh-build-card');
-    expect([...cards].map((c) => c.dataset.kind)).toEqual(['log', 'tub']);
+    expect([...cards].map((c) => c.dataset.kind)).toEqual(['log', 'tub', 'easel']);
     expect(cards[1].dataset.state).toBe('lacking');
     expect(cards[1].querySelector('.needs span.lack')).not.toBeNull();
+    expect(cards[2].getAttribute('aria-label')).toContain('lembrança');
     expect(overlay.element.querySelector('.zh-build-stock')?.textContent).toContain('2');
   });
 

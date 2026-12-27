@@ -19,7 +19,7 @@ import type { AnimalSketching } from './AnimalSketching';
 import { ITEM_VISUAL_2D } from './sceneDefs';
 
 const SECTION_GLYPHS: Record<NotebookSection, string> = {
-  tools: 'Machado', materials: 'Pedra', home: 'Casa', neighbours: 'Amizade',
+  tools: 'Machado', materials: 'Pedra', home: 'Casa', neighbours: 'Pincel', activities: 'Fogueira', sky: 'Telescópio',
   mushrooms: 'Cogumelo', animals: 'Rato', relics: 'Baú',
 };
 
@@ -63,6 +63,17 @@ export class CampNotebook {
       close: t('notebook.close'),
       count: t('notebook.count').replace('{n}', String(known)).replace('{total}', String(entries.length)),
       pages: entries.map((e) => {
+        if (e.section === 'activities' || e.section === 'sky') {
+          const icon = ({ campfire: 'splitWood', foraging: 'porcini', painting: 'brush' } as Record<string, HeldItemKind>)[e.kind] ?? 'telescope';
+          const visual = ITEM_VISUAL_2D[icon];
+          return {
+            kind: e.kind, known: e.known, sectionGlyph: SECTION_GLYPHS[e.section],
+            section: t(`notebook.sections.${e.section}`), name: t(`items.name.${e.kind}`),
+            icon: spriteDataUrl(this.host, visual.texture, visual.frame, 2),
+            art: spriteDataUrl(this.host, visual.texture, visual.frame, 6),
+            text: [t(`notebook.entry.${e.kind}`)],
+          };
+        }
         const page = e.section === 'animals' ? this.animalPage(e)
           : isRelicKind(e.kind) ? this.relicPage(e.kind, e.known)
             : this.page(e.kind as HeldItemKind, t(`notebook.sections.${e.section}`), e.known);
@@ -116,7 +127,7 @@ export class CampNotebook {
     const edibility = FUNGUS_SPECS[kind].edibility;
     return {
       ...base,
-      latin: t(`${species}.latin`),
+      latin: t(`${species}.latin`) + ' · ×' + adventureState().basket.filter(k => k === kind).length,
       edibility: { label: t(`fungi.edibility.${edibility}`), poison: edibility === 'poison' },
       text: [t(`${species}.curiosity`)],
       notes: tWords(`${species}.notes`),

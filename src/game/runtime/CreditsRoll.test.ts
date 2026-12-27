@@ -52,10 +52,12 @@ describe('CreditsRoll', () => {
     expect(endOf(roll).style.opacity).toBe('1');
   });
 
-  it('cada vizinho com o que faz, numa linha só dele', () => {
+  it('os créditos mantêm a aventura solitária, sem nomes dos antigos vizinhos', () => {
     const lines = tLines('ending.credits').map((l) => l.text);
+    expect(lines).toContain('Zero the Hero');
+    expect(lines).toContain('André N. Darcie');
     for (const name of ['Shui', 'Sisi', 'Marco', 'Thea', 'Sati']) {
-      expect(lines.some((l) => new RegExp(`\\b${name}, `, 'u').test(l))).toBe(true);
+      expect(lines.some((l) => new RegExp(`\\b${name}\\b`, 'u').test(l))).toBe(false);
     }
   });
 

@@ -21,7 +21,7 @@ import { RELIC_KINDS } from '@/game/relics/relics';
  * AS RELÍQUIAS (2026-11-18): as coisas enterradas nas trincas do vale (relics/relics.ts). Entram quando a pá as tira da
  * terra (scenes/game/RelicDig), pelo mesmo registro (`found`).
  */
-export type NotebookSection = 'tools' | 'materials' | 'home' | 'neighbours' | 'mushrooms' | 'animals' | 'relics';
+export type NotebookSection = 'tools' | 'materials' | 'home' | 'neighbours' | 'activities' | 'sky' | 'mushrooms' | 'animals' | 'relics';
 
 export const NOTEBOOK: ReadonlyArray<{ section: NotebookSection; kinds: readonly string[] }> = [
   { section: 'tools', kinds: ['knife', 'axe', 'shovel', 'bucket', 'pickaxe', 'scythe', 'key'] },
@@ -29,7 +29,9 @@ export const NOTEBOOK: ReadonlyArray<{ section: NotebookSection; kinds: readonly
   { section: 'home', kinds: ['sundial', 'cairn', 'lantern', 'flowerPot', 'windChime'] },
   { section: 'neighbours', kinds: ['dyeSeeds', 'dyeBundle', 'brush', 'telescope'] },
   { section: 'mushrooms', kinds: MUSHROOM_KINDS },
-  { section: 'animals', kinds: ANIMALS },
+  { section: 'activities', kinds: ['campfire', 'foraging', 'painting', 'observing'] },
+  { section: 'sky', kinds: ['moon', 'jupiter', 'saturn', 'pleiades'] },
+  { section: 'animals', kinds: ANIMALS.filter(kind => kind !== 'cat') },
   { section: 'relics', kinds: RELIC_KINDS },
 ];
 

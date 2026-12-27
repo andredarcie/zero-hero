@@ -41,7 +41,7 @@ export default {
     await driver.open('/?play');
     await page.waitForFunction(() => window.gameDebug?.getState()?.scene === 'game', null, { timeout: 30000 });
     await sleep(1400);
-    await g(() => { window.gameTime.set(0.42); window.gameDebug.quest.event({ type: 'paint' }); });
+    await g(() => { window.gameTime.set(0.42); window.gameDebug.camp.discover('painting'); });
     await sleep(500);
     await drain();
     await sleep(1500);

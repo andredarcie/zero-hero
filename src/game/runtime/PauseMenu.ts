@@ -187,7 +187,7 @@ export interface PauseMenuCallbacks {
   /** Abre o ajuste do zoom por cima do jogo parado (ver ZoomSetup); sem ele, a linha do zoom não aparece. */
   onZoom?: () => void;
   /** Abre o caderno das conversas por cima do menu (ver TalkLogOverlay); sem ele (fora da aventura), não há a saída. */
-  onTalks?: () => void;
+  onBasket?: () => void;
 }
 
 type OptionSection = { title: string; options: OptionDef[] };
@@ -348,10 +348,10 @@ export class PauseMenu {
 
     this.mainPage = this.pageEl('zh-main', t('pause.title'));
     this.mainButton(t('pause.resume'), () => this.cb.onResume());
-    // AS CONVERSAS (pedido do autor, 2026-11-18): reler tudo o que os vizinhos disseram até aqui.
-    if (this.cb.onTalks) {
-      const onTalks = this.cb.onTalks;
-      this.mainButton(t('pause.talks'), onTalks);
+    // A cesta é acessível mesmo longe do acampamento.
+    if (this.cb.onBasket) {
+      const onBasket = this.cb.onBasket;
+        this.mainButton(t('pause.basket'), onBasket);
     }
     this.optionsBtn = this.mainButton(t('pause.options'), () => this.showPage('options'));
     this.musicBtn = this.mainButton(t('pause.musicPage'), () => this.showPage('music'));

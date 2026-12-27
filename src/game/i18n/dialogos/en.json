@@ -462,19 +462,19 @@
           "[narrator] A ring of fire-stones, cold and grey,\nthat wait now for another day."
         ],
         "rack": [
-          "[narrator] Mushrooms are drying on the rack:\na gift from Shui, to bring her back."
+          "[narrator] Mushrooms are drying on the rack,\nfrom quiet woods along the track."
         ],
         "easel": [
-          "[narrator] The painting Sisi made: the grey,\nand then the colour, here to stay."
+          "[narrator] The painting that your own hand made:\nthe quiet grey, the bright new shade."
         ],
         "woodpile": [
-          "[narrator] Dry wood that Marco gave to you:\nthe fire is yours now, through and through."
+          "[narrator] Dry wood split fine and stacked by you:\nthe fire is yours now, through and through."
         ],
         "chart": [
-          "[narrator] The map of stars that Thea drew,\nher way, the way she always knew."
+          "[narrator] The map of stars you traced at night,\nhigh on the ridge beneath their light."
         ],
         "tubEmpty": [
-          "[narrator] The tub holds water, clear and plain;\nit needs Sisi's flowers for a stain."
+          "[narrator] The tub holds water, clear and plain;\nthe garden blooms will make the stain."
         ]
       },
       "cat.barrel": [
@@ -562,6 +562,31 @@
     }
   },
   "_simbolos": {
+    "npc": {
+      "painterStep": {
+        "wait": [
+          "Sleep at camp. / The flowers will be ready in the morning."
+        ]
+      },
+      "radiationSuit": {
+        "lines": [
+          "Observe the valley's mushrooms.",
+          "Gather four different species. / These four kinds grow close by.",
+          "Use the knife to cut the stem and clean the mushroom."
+        ]
+      },
+      "radiationSuitHint": {
+        "puffball": [
+          "Look north for the puffball."
+        ],
+        "inkCap": [
+          "Look northeast for the ink cap."
+        ],
+        "oyster": [
+          "Look southeast for the oyster mushroom."
+        ]
+      }
+    },
     "death": {
       "visit": [
         "You can stay in bed. / I only came to talk to you. / I'll return to camp on the next two nights.",

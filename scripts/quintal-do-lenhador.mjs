@@ -3,8 +3,8 @@
 // quest dele usa: o cepo nasce em 52,5 / 52,6 / 51,5; a fogueira e os dois assentos em volta de 56,7 (ou dos
 // vizinhos da lista do LumberQuest.build); o banco do vale em 52,7 (ValleyFinds) e a casa em 49..51 × 6..7.
 //
-//   pilha de lenha  49,2 e 50,2 (encostadas na cerca do norte)   cavalete com serra  54,2
-//   toco            57,2 e 49,9                                  toco com machado    58,9
+//   pilha de lenha  49,2 (encostada na cerca do norte)              cavalete com serra  54,2
+//   toco            57,2                                          toco com machado    58,9
 //   carrinho de mão 58,6                                         placa               52,12 (fora, ao lado do portão)
 //
 // O enfeite rasteiro debaixo de cada peça sai. Não toca em `ground` nem em `collisions`. Prova de BFS. IDEMPOTENTE.
@@ -18,10 +18,8 @@ import { SOLID_UPPER, reachable } from './cerca-do-lenhador.mjs';
 
 const PIECES = [
   { type: 'woodpile', x: 49, y: 2 },
-  { type: 'woodpile', x: 50, y: 2 },
   { type: 'sawhorse', x: 54, y: 2 },
   { type: 'stump', x: 57, y: 2 },
-  { type: 'stump', x: 49, y: 9 },
   { type: 'axeStump', x: 58, y: 9 },
   { type: 'wheelbarrow', x: 58, y: 6 },
   { type: 'yardSign', x: 52, y: 12 },

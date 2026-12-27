@@ -3,7 +3,6 @@
 
 import { CHUNK_COLUMNS, CHUNK_ROWS } from '@/game/constants';
 import type { DialogScript } from '@/game/dialogs/NpcDialogs';
-import type { HeldItemKind } from '@/game/entities/ItemPickup';
 import { tLines } from '@/game/i18n/i18n';
 import { isMushroomKind, type MushroomKind } from '@/game/fungi/fungi';
 import { ForagingOverlay } from '@/game/runtime/ForagingOverlay';
@@ -13,7 +12,7 @@ import { isTouchDevice } from '@/game/runtime/PauseMenu';
 import { BagStash } from '@/game/runtime/BagStash';
 import { MushroomKin } from '@/game/objects/MushroomKin';
 import { MushroomGlow } from '@/game/objects/MushroomGlow';
-import { getTimeOfDay } from '@/game/runtime/timeOfDay';
+import { getDay, getTimeOfDay } from '@/game/runtime/timeOfDay';
 import { getSoundManager } from '@/game/audio/SoundManager';
 import { getChunkTerrain, getHeldItemPickups, getOccupiedTiles } from '@/game/world/WorldData';
 import { adventureState } from '@/game/runtime/adventureState';
@@ -25,7 +24,7 @@ import { FORAGER_DIALOG, ITEM_VISUAL_2D } from './sceneDefs';
 export type ForagingWorkHost = Engine.Scene & Pick<GameScene,
   'actions' | 'adventure' | 'bumps' | 'camera' | 'cutsceneActive' | 'dialog' | 'dialogCam' | 'hand'
   | 'heldItem' | 'inventory' | 'itemManager' | 'movementController' | 'npcManager' | 'orders' | 'playerWorld' | 'props'
-  | 'save' | 'scale' | 'seenItems' | 'sparkle' | 'steps' | 'tileSize' | 'time' | 'world3d'
+  | 'query' | 'save' | 'scale' | 'seenItems' | 'sparkle' | 'steps' | 'tileSize' | 'time' | 'world3d'
 >;
 
 export class ForagingWork {
@@ -96,7 +95,11 @@ export class ForagingWork {
     this.mushroomKin?.wither(kind); // a trilha levava a ele: sem ele, ela some
     this.mushroomGlow?.wither(kind);
     const first = !this.host.seenItems.has(kind);
-    adventureState().basket.push(kind);
+    const st = adventureState();
+    st.basket.push(kind);
+    st.found.add(kind);
+    st.found.add('foraging');
+    st.mushroomDays[kind] = getDay() + 1;
     this.host.seenItems.add(kind);
     // GUARDAR NA BOLSA (pedido do autor): a bolsa de couro à direita, o cogumelo na mão esquerda, e ele passa
     // de uma para a outra. Substituiu o balão de pensamento com a cesta.
@@ -200,7 +203,7 @@ export class ForagingWork {
   /** Os cogumelos do mapa que ainda estão no chão (cada espécie existe uma vez e não renasce: "já teve na mão" é "já saiu"). */
   private unpickedMushrooms(): Array<{ kind: MushroomKind; worldX: number; worldY: number }> {
     return getHeldItemPickups()
-      .filter((p) => isMushroomKind(p.type) && !this.host.seenItems.has(p.type as HeldItemKind))
+      .filter((p) => isMushroomKind(p.type) && this.host.itemManager?.kindAt(p.worldX, p.worldY) === p.type)
       .map((p) => ({ kind: p.type as MushroomKind, worldX: p.worldX, worldY: p.worldY }));
   }
 
@@ -214,6 +217,31 @@ export class ForagingWork {
   }
 
   /** A cada quadro de jogo: o brilho segue a noite. */
+  private retry = 0;
+
+  public regrow(): void {
+    if (!this.host.adventure || this.host.time.now < this.retry) return;
+    this.retry = this.host.time.now + 1000;
+    const st = adventureState();
+    const manager = this.host.itemManager;
+    if (!manager) return;
+    let changed = false;
+    for (const { type, worldX: x, worldY: y } of getHeldItemPickups()) {
+      if (!isMushroomKind(type) || manager.kindAt(x, y) === type) continue;
+      if ((st.mushroomDays[type] ?? 0) > getDay() || this.host.query.isTileOccupied(x, y)) continue;
+      manager.drop(type, x, y);
+      delete st.mushroomDays[type];
+      changed = true;
+    }
+    if (changed) {
+      this.mushroomKin?.destroy();
+      this.mushroomGlow?.destroy();
+      this.mushroomKin = this.makeMushroomKin();
+      this.mushroomGlow = this.makeMushroomGlow();
+      this.host.save.persistAdventure();
+    }
+  }
+
   public tickGlow(): void {
     this.mushroomGlow?.update(getTimeOfDay());
   }

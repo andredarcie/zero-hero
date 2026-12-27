@@ -54,6 +54,12 @@ export const campProbe = (s: GameScene) => {
     openSign: (): void => s.camp.home.useSign(),
     /** Passa o relógio do mato do acampamento de uma vez (o painel de testes): todo cortado e sem uso volta já. */
     regrowCampGrass: (): void => { s.camp.home.campGrass?.regrowNow(); },
+    /** Registra uma experiência descoberta (ex.: 'painting', 'foraging', 'campfire', 'telescope') para a bancada. */
+    discover: (kind: string): void => {
+      adventureState().found.add(kind);
+      s.save.persistAdventure();
+      s.camp.build.overlay?.refresh();
+    },
     /**
      * O MODO DE CONSTRUÇÃO (BuildMode): aberto, a cena pausada, o que a tela aponta, as cartas (tipo e estado) e a grade
      * (quantos tiles de cada cor, e o estado de cada um).

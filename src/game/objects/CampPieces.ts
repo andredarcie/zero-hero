@@ -1,6 +1,7 @@
 import type { HeldItemKind } from '@/game/entities/ItemPickup';
 import type { Billboard3D } from '@/game/render3d/Billboard3D';
 import { registerHomeArt, signTexture, tubTexture } from '@/game/render3d/homeArt';
+import { EASEL_ART_TEXTURE } from '@/game/render3d/paintTextures';
 import { world3d } from '@/game/render3d/World3D';
 import { adventureState, type HomePieceSave } from '@/game/runtime/adventureState';
 import { CAMP_TINT, campTexture, registerCampArt, type CampArtPiece } from './HeroCamp';
@@ -30,6 +31,7 @@ export const CAMP_SEAT_LIFT: Readonly<Partial<Record<HomePieceKind, number>>> = 
 
 /** A textura de cada peça no mundo (a tina e a placa mudam com o lar: a cor da última tinta, o nome escrito). */
 export const pieceTexture = (kind: HomePieceKind): string => {
+  if (kind === 'easel' && adventureState().paintQuest.art) return EASEL_ART_TEXTURE;
   if (CAMP_ART.has(kind)) return campTexture(kind as CampArtPiece);
   const home = adventureState().home;
   if (kind === 'tub') return tubTexture(home.cape);
@@ -92,6 +94,12 @@ export class CampPieces {
   /** A tina e a placa acompanham o lar (a tinta da capa, o nome escrito). */
   public refreshLook(): void {
     for (const p of this.pieces) if (p.kind === 'tub' || p.kind === 'sign') p.body.setTexture(pieceTexture(p.kind), 0);
+  }
+
+  /** O quadro do acampamento acompanha o último PNG salvo no ateliê. */
+  public refreshEasel(): void {
+    const texture = adventureState().paintQuest.art ? EASEL_ART_TEXTURE : campTexture('easel');
+    for (const p of this.pieces) if (p.kind === 'easel') p.body.setTexture(texture, 0);
   }
 
   /** A vida dos enfeites (a cena chama a cada quadro do mundo andando). */

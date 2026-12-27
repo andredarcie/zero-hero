@@ -29,7 +29,7 @@ const GLOW_PULSE_MS = 520;
 export const CALL_RADIUS = 3;
 
 /** Em que falas da conversa a árvore aparece, e em quais a câmera vai ao cepo (índices das linhas). */
-export type GuideMarks = { picture?: readonly number[]; block?: readonly number[] };
+export type GuideMarks = { picture?: readonly number[]; block?: readonly number[]; pit?: readonly number[] };
 
 export class LumberGuide {
   private picture?: Billboard3D;
@@ -50,6 +50,10 @@ export class LumberGuide {
         if (marks.picture?.includes(i)) this.showPicture(npc);
         else this.hidePicture();
         if (marks.block?.includes(i)) this.pointAtBlock(npc);
+        const pit = this.quest.pitTile;
+        if (marks.pit?.includes(i) && pit) {
+          this.quest.host.glance(pit, npc, () => this.quest.host.glint(pit.x, pit.y, 0.45));
+        }
       },
     };
   }
