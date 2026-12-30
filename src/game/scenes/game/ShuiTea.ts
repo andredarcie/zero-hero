@@ -5,14 +5,17 @@
 
 import { getSoundManager } from '@/game/audio/SoundManager';
 import { HERO_FRAMES } from '@/game/constants';
+import { questFor } from '@/game/dialogs/NpcQuests';
 import { MushroomTea } from '@/game/entities/MushroomTea';
 import { TeaTrip } from '@/game/entities/TeaTrip';
 import { tLines } from '@/game/i18n/i18n';
 import { isReducedMotion } from '@/game/runtime/accessibility';
+import { isQuestDone } from '@/game/runtime/QuestLog';
 import { setTimeScale } from '@/game/runtime/timeOfDay';
 import { getDialog, getDialogVoice } from '@/game/world/WorldData';
 import type * as Engine from '@/game/engine';
 import type { GameScene } from '../GameScene';
+import { FORAGER_DIALOG } from './sceneDefs';
 
 /** O chá já foi: a marca mora com as falas ouvidas, no save. */
 export const SHUI_TEA_KEY = 'shui/tea';
@@ -40,13 +43,15 @@ export class ShuiTea {
     return this.running;
   }
 
-  /** Na aventura solitária não há visitas nem o chá da Shui. */
+  /** O pedido dos cogumelos fechou e o chá ainda não veio — também num save de antes do chá existir. */
   public due(): boolean {
-    return false;
+    const quest = questFor(FORAGER_DIALOG);
+    return this.host.adventure && quest !== undefined && isQuestDone(quest) && !this.host.seenDialogKeys.has(SHUI_TEA_KEY);
   }
 
+  /** Depois da conversa com ela: o chá começa quando a tela estiver livre (a festa do pedido, a chave do jardim). */
   public queue(npc: NpcAt): void {
-    if (this.host.adventure || this.running || this.waiting) return;
+    if (this.running || this.waiting) return;
     let since = 0;
     this.waiting = this.host.time.addEvent({
       delay: 200,

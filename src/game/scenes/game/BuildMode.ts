@@ -1,13 +1,15 @@
 // O MODO DE CONSTRUÇÃO DA BANCADA (pedido do autor, 2026-11-17): o Z na bancada para o jogo inteiro (até a música),
 // a câmera enquadra o acampamento e o chão dele vira uma grade — verde onde dá para pôr, vermelho onde não dá (o mato
-// alto que só a foice corta, e o tile que fecharia o caminho). Embaixo, a tábua com o que dá para pôr: as
-// construções, pagas com o material guardado na bancada, e as lembranças das experiências descobertas no vale, que não
-// custam material mas só valem postas pela mão do jogador. Escolhe-se uma carta e um tile verde (o dedo, o mouse, ou as
-// setas e o Z); uma peça já posta, clicada, sobe para mudar de lugar. Com o jogo parado nada se desenha sozinho: cada
-// peça posta pede UM quadro à mão (o mesmo truque do ajuste do zoom, PauseControl).
+// alto que só a foice da Morte corta, e o tile que fecharia o caminho). Embaixo, a tábua com o que dá para pôr: as
+// construções, pagas com o material guardado na bancada, e as lembranças dos pedidos fechados, que não custam nada mas
+// só valem postas pela mão do jogador. Escolhe-se uma carta e um tile verde (o dedo, o mouse, ou as setas e o Z); uma
+// peça já posta, clicada, sobe para mudar de lugar. Com o jogo parado nada se desenha sozinho: cada peça posta pede
+// UM quadro à mão (o mesmo truque do ajuste do zoom, PauseControl).
 
 import { getSoundManager } from '@/game/audio/SoundManager';
 import { t } from '@/game/i18n/i18n';
+import { isQuestDone } from '@/game/runtime/QuestLog';
+import { questFor } from '@/game/dialogs/NpcQuests';
 import { CAMP_BED, CAMP_BENCH, CAMP_CENTER, CAMP_NOTEBOOK } from '@/game/objects/HeroCamp';
 import {
   BENCH_MATERIALS, canAfford, homeBuild, homeMenu, refund, spend, type HomePieceKind,
@@ -121,16 +123,13 @@ export class BuildMode {
 
   /** O que a tela mostra agora. */
   public view(): BuildView {
-    const st = adventureState();
-    const home = st.home;
+    const home = adventureState().home;
     const pieces = this.host.valley.campPieces;
     const built = new Set<string>(home.built);
-    const entries = homeMenu(
-      built,
-      (experience) => st.found.has(experience) || (experience === 'telescope' && st.skyQuest.stage === 'night'),
-      (kind) => (pieces?.count(kind) ?? 0) + (this.holding?.kind === kind && this.holding.from ? 1 : 0),
-      home.stock,
-    );
+    const entries = homeMenu(built, (quest) => {
+      const q = questFor(quest);
+      return q !== undefined && isQuestDone(q);
+    }, (kind) => (pieces?.count(kind) ?? 0) + (this.holding?.kind === kind && this.holding.from ? 1 : 0), home.stock);
     const touch = isTouchDevice();
     const material = (m: (typeof BENCH_MATERIALS)[number]): string => {
       const v = ITEM_VISUAL_2D[m];
@@ -143,7 +142,7 @@ export class BuildMode {
         kind: e.kind,
         icon: pieceIcon(e.kind),
         name: t(`home.piece.${e.kind}`),
-        memento: Boolean(e.experience),
+        gift: Boolean(e.gift),
         state: e.state,
         next: e.next,
         needs: BENCH_MATERIALS.filter((m) => (e.cost?.[m] ?? 0) > 0)
@@ -156,7 +155,7 @@ export class BuildMode {
         place: t(touch ? 'home.build.placeTouch' : 'home.build.place'),
         move: t(touch ? 'home.build.moveTouch' : 'home.build.move'),
         empty: t(touch ? 'home.build.emptyTouch' : 'home.build.empty'),
-        memento: t('home.build.memento'), scrap: t('home.build.scrap'), back: t('home.build.back'), done: t('home.build.done'),
+        gift: t('home.build.gift'), scrap: t('home.build.scrap'), back: t('home.build.back'), done: t('home.build.done'),
       },
     };
   }

@@ -62,7 +62,7 @@ describe('o caderno de campo', () => {
     const page = (kind: string) => entries.find((e) => e.kind === kind);
     expect(page('hare')).toMatchObject({ section: 'animals', known: true, sketch: 1 });
     expect(page('koi')).toMatchObject({ known: false, sketch: 0.4 });
-    expect(page('cat')).toBeUndefined();
+    expect(page('cat')).toMatchObject({ known: false, sketch: 0 });
   });
 
   it('a mochila avisa o caderno de tudo que entra nela, e só do que entra', () => {

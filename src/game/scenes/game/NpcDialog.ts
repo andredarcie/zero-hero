@@ -3,7 +3,7 @@
 
 import type { DialogScript, DialogVoice } from '@/game/dialogs/NpcDialogs';
 import type { HeldItemKind } from '@/game/entities/ItemPickup';
-import { symbolLine, tLines, type I18nLine } from '@/game/i18n/i18n';
+import { t, tLines, type I18nLine } from '@/game/i18n/i18n';
 import { isMushroomKind } from '@/game/fungi/fungi';
 import { DialogOverlay } from '@/game/runtime/DialogOverlay';
 import { adventureState } from '@/game/runtime/adventureState';
@@ -63,7 +63,7 @@ export class NpcDialog {
    * assunto novo deixou de descrever um acidente e passou a apontar pra um botao.
    */
   public talkToNpcAt(wx: number, wy: number): boolean {
-    if (this.host.adventure || !this.host.npcManager?.hasNpcAt(wx, wy)) return false;
+    if (!this.host.npcManager?.hasNpcAt(wx, wy)) return false;
     const kind = this.host.npcManager.getKindAt(wx, wy);
     if (!kind) return false;
     // The wizard runs the story dialogue (progress-driven); every other NPC uses its base line.
@@ -78,15 +78,9 @@ export class NpcDialog {
     scriptId?: string,
   ): void {
     if (this.dialogOpen) return;
-    // Na aventura solitária, nenhum NPC existe no mundo; apenas chamadas explícitas de debug sem posição podem pré-visualizar falas.
-    if (this.host.adventure && npcWorld) return;
     const askId = scriptId ?? kind;
     const base = getDialog(kind, askId);
     if (!base) return;
-    if (this.host.adventure) {
-      this.openDialogScript(base, undefined, getDialogVoice(kind, askId));
-      return;
-    }
     if (askId === PAINTER_DIALOG && this.host.adventure && npcWorld && this.host.questSetup.painterQuest?.talk(base, npcWorld)) return;
     if (askId === LUMBER_DIALOG && this.host.adventure && npcWorld && this.host.questSetup.lumberQuest?.talk(base, npcWorld)) return;
     if (askId === SKY_DIALOG && this.host.adventure && npcWorld && this.host.questSetup.astronomerQuest?.talk(base, npcWorld)) return;
@@ -117,10 +111,10 @@ export class NpcDialog {
     // depois uma curiosidade daquela espécie; o obrigado fecha. Tudo antes do resto da conversa.
     const named = (kinds: readonly HeldItemKind[]): I18nLine[] => [
       ...kinds.flatMap((k): I18nLine[] => [
-        symbolLine(`fungi.species.${k}.named`),
-        symbolLine(`fungi.species.${k}.curiosity`),
+        { speaker: 'npc', text: t(`fungi.species.${k}.named`) },
+        { speaker: 'npc', text: t(`fungi.species.${k}.curiosity`) },
       ]),
-      symbolLine('fungi.thanks'),
+      { speaker: 'npc', text: t('fungi.thanks') },
     ];
     if (delivery && isMushroomKind(delivery.kind)) script = { ...script, lines: [...named([delivery.kind]), ...script.lines] };
     if (basket) script = { ...script, lines: [...named(basket.kinds), ...script.lines] };
@@ -202,7 +196,7 @@ export class NpcDialog {
     wy: number,
     scriptId?: string,
   ): string | null {
-    if (kind === 'wizard') return this.host.delivery.wizardTalkKey();
+    if (kind === 'wizard') return `wizard:${this.host.delivery.wizardLine()}`;
     if (!getDialog(kind, scriptId)) return null;
     if ((scriptId ?? kind) === PAINTER_DIALOG && this.host.adventure && this.host.questSetup.painterQuest && !this.host.questSetup.painterQuest.isDone) return this.host.questSetup.painterQuest.talkKey();
     if ((scriptId ?? kind) === LUMBER_DIALOG && this.host.adventure && this.host.questSetup.lumberQuest && !this.host.questSetup.lumberQuest.isDone) return this.host.questSetup.lumberQuest.talkKey();
@@ -256,22 +250,21 @@ export class NpcDialog {
     // calados (`canAct`), então o que sobra deles é o pedaço que espia ao lado da caixa: saem
     // de cena junto, como saem quando a bolsa abre.
     this.host.actions.actionButtons?.setVisible(false);
-    this.host.actions.controlsHint?.destroy();
-    this.host.actions.controlsHint = undefined;
     // Pan so the hero + NPC sit centered on the stage ABOVE the box.
     this.dialogNpcWorld = npcWorld;
     this.host.dialogCam.startDialogCameraShift(npcWorld);
     // Focus on the conversation: fade the music down while the NPC talks.
     getSoundManager().music.fadeMusicOut();
     this.dialogOverlay = new DialogOverlay(this.host, script, () => {
-      // O CADERNO DAS CONVERSAS (runtime/talkLog): linhas sem falante (narrador solo) não abrem histórico de NPCs.
-      if (this.host.adventure && this.dialogOverlay && script.npcName !== '') addTalk(adventureState().talks, talkEntry(script, this.dialogOverlay.heardLines, getDay()));
+      // O CADERNO DAS CONVERSAS (runtime/talkLog): o que foi lido até o fim fica para reler no menu de pausa.
+      if (this.host.adventure && this.dialogOverlay) addTalk(adventureState().talks, talkEntry(script, this.dialogOverlay.heardLines, getDay()));
       this.dialogOverlay?.destroy();
       this.dialogOverlay = undefined;
       this.dialogOpen = false;
       this.host.actions.actionButtons?.setVisible(true);
       this.host.dialogCam.endDialogCameraShift();
       getSoundManager().music.fadeMusicIn();
+      // As falas lidas nesta conversa entram no save (runtime/readLines): da próxima vez, aparecem de uma vez.
       if (this.host.adventure) this.host.save.persistAdventure();
       onClosed?.();
     }, voice, this.dialogSpeaker ?? (npcWorld && this.host.npcManager?.bodyAt(npcWorld.worldX, npcWorld.worldY)) ?? this.host.intro.wizardStandIn);

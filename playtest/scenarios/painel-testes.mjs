@@ -1,12 +1,12 @@
-// O PAINEL DE TESTES DO LOCALHOST (debug/DevPanel + scenes/game/DevTools): a tecla à esquerda do 1 abre o painel e para
-// o jogo; por ele se registram experiências (liberando lembranças na bancada sem entregar a chave do jardim), põe-se
-// material e ferramentas na mão, enche-se a bancada, troca-se a hora e vai-se a um lugar; o Esc fecha e o jogo volta.
-// Com a bancada aberta por baixo, alterar o estoque a atualiza na hora.
+// O PAINEL DE TESTES DO LOCALHOST (pedido do autor, 2026-11-17; debug/DevPanel + scenes/game/DevTools): a tecla à
+// esquerda do 1 abre o painel e para o jogo; por ele se concluem os pedidos (e a chave do jardim vem), põe-se material
+// e ferramentas na mão, enche-se a bancada, pulam-se as noites da Morte, troca-se a hora, vai-se a um lugar; o Esc
+// fecha e o jogo volta. Com a bancada aberta por baixo, encher o estoque a atualiza na hora.
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export default {
   name: 'painel-testes',
-  description: 'O painel de testes do localhost: abre na tecla do console e cada aba muda o jogo no modo solo.',
+  description: 'O painel de testes do localhost: abre na tecla do console e cada aba muda o jogo de verdade.',
   needsGame: false,
   async run({ driver, shot, assert, log }) {
     const { page } = driver;
@@ -17,6 +17,14 @@ export default {
       await sleep(250);
     };
     const tab = async (n) => { await page.keyboard.press(`Digit${n}`); await sleep(200); };
+    const drain = async () => {
+      for (let i = 0; i < 30; i += 1) {
+        const st = await g(() => window.gameDebug.getState());
+        if (!st?.dialogOpen && !st?.itemGetOpen && !st?.cutsceneActive) return;
+        if (st.dialogOpen || st.itemGetOpen) await page.keyboard.press('z');
+        await sleep(300);
+      }
+    };
 
     await page.addInitScript(() => {
       if (sessionStorage.getItem('painel')) return;
@@ -38,15 +46,13 @@ export default {
       return { text: px('#zh-dev main p, #zh-dev main strong, #zh-dev main span'), button: px('#zh-dev button'), buttonH: h('#zh-dev main button') };
     });
     assert('O painel é legível: texto ≥ 15px, botões ≥ 17px e com 44px de alvo', fonts.text >= 15 && fonts.button >= 17 && fonts.buttonH >= 44, JSON.stringify(fonts));
-    await shot('00-experiencias', { note: 'O painel de testes: as experiências do vale solitário' });
+    await shot('00-missoes', { note: 'O painel de testes: os pedidos dos vizinhos' });
 
-    // ── REGISTRAR TODAS AS EXPERIÊNCIAS (SEM DAR A CHAVE) ─────────────────────────────────────────────────────────
-    await clickText('Registrar todas as experiências');
-    const discovered = await g(() => window.gameDebug.getState().solo.discovered);
-    assert('Registrar todas as experiências libera as quatro lembranças',
-      ['foraging', 'painting', 'campfire', 'telescope'].every((k) => discovered.includes(k)),
-      JSON.stringify(discovered));
-    await shot('01-experiencias-registradas', { note: 'Todas as experiências registradas' });
+    // ── CONCLUIR TODOS OS PEDIDOS ─────────────────────────────────────────────────────────────────────────────────
+    await clickText('Concluir todos os pedidos');
+    const quests = await g(() => window.gameDebug.quests());
+    assert('Concluir todos os pedidos fecha os quatro', quests.every((q) => q.done), JSON.stringify(quests.map((q) => [q.dialog, q.done])));
+    await shot('01-missoes-concluidas', { note: 'Todos os pedidos concluídos' });
 
     // ── ITENS ─────────────────────────────────────────────────────────────────────────────────────────────────────
     await tab(2);
@@ -70,6 +76,9 @@ export default {
     assert('Acampamento: a bancada cheia (99 de cada), a escada liberada, o mato cortado',
       Object.values(home.stock).every((n) => n === 99) && home.built.length >= 8 && home.grassStanding === 0,
       JSON.stringify({ stock: home.stock, built: home.built.length, grass: home.grassStanding }));
+    await clickText('Pular as três noites');
+    assert('Acampamento: pular as noites deixa a foice e as visitas ouvidas',
+      await g(() => window.gameDebug.items.owns('scythe') && ['death/visit', 'death/visit2', 'death/visit3'].every((k) => window.gameDebug.dialog.heard(k))), '');
     await shot('03-acampamento', { note: 'O painel de testes: o acampamento' });
 
     // ── MUNDO ─────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -81,27 +90,23 @@ export default {
     assert('Mundo: a hora vai para as 21h e o herói vai para a frente da bancada', night === '21:00' && at.x === 54 && at.y === 45, JSON.stringify({ night, at }));
     await shot('04-mundo', { note: 'O painel de testes: a hora e o teleporte' });
 
-    // ── FECHAR: O JOGO VOLTA, SEM NPCs E SEM CONCEDER A CHAVE DO JARDIM ───────────────────────────────────────────
+    // ── FECHAR: O JOGO VOLTA, E A CHAVE DO JARDIM CHEGA ───────────────────────────────────────────────────────────
     await page.keyboard.press('Escape');
-    await sleep(700);
-    const back = await g(() => ({
-      paused: window.gameDebug.camp.build().paused,
-      key: window.gameDebug.items.owns('key'),
-      solo: window.gameDebug.getState().solo,
-    }));
-    assert('O Esc fecha o painel e o jogo volta', !(await panelOpen()) && !back.paused, JSON.stringify(back));
-    assert('Registrar experiências não concede a chave do jardim (ela continua enterrada)',
-      !back.key && !back.solo.arc.gardenKey && back.solo.npcs.length === 0, JSON.stringify(back));
+    await sleep(900);
+    const back = await g(() => window.gameDebug.camp.build().paused);
+    assert('O Esc fecha o painel e o jogo volta', !(await panelOpen()) && !back, '');
+    await drain();
+    await sleep(800);
+    await drain();
+    const key = await g(() => window.gameDebug.items.owns('key'));
+    assert('Com os pedidos concluídos, a chave do jardim chega (como no jogo)', key, '');
 
-    // ── POR CIMA DA BANCADA: AS QUATRO LEMBRANÇAS E O ESTOQUE EM TEMPO REAL ───────────────────────────────────────
+    // ── POR CIMA DA BANCADA: O ESTOQUE ATUALIZA NA HORA, E A BANCADA CONTINUA PARADA ──────────────────────────────
     await g(() => { window.gameTime.set(0.45); window.gameDebug.items.clear(); window.gameDebug.hero.teleport(54, 45, 1, 0); });
     await sleep(500);
     await page.keyboard.press('z');
     await page.waitForFunction(() => window.gameDebug.camp.build().open, null, { timeout: 8000 });
     await sleep(500);
-    const cards = await g(() => window.gameDebug.camp.build().cards.map((c) => c.kind));
-    assert('As quatro lembranças das experiências aparecem na bancada',
-      ['rack', 'easel', 'woodpile', 'chart'].every((k) => cards.includes(k)), JSON.stringify(cards));
     await page.keyboard.press('Backquote');
     await sleep(300);
     await tab(3);

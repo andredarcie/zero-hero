@@ -1,10 +1,10 @@
-import { getDay, getTimeOfDay } from '@/game/runtime/timeOfDay';
-import { adventureState } from '@/game/runtime/adventureState';
 // O TRABALHO DA LENHA: o galho no colo até o cepo, posto em pé, o minijogo de rachar, as metades levadas à terra da
 // fogueira, e o fogo aceso com a noite que vem depois. O pedido, as falas e o machado são da LumberQuest.
 
 import { getSoundManager } from '@/game/audio/SoundManager';
 import { ASSET_KEYS } from '@/game/constants';
+import { t, tLines, type I18nLine } from '@/game/i18n/i18n';
+import { isLastQuest } from '@/game/runtime/QuestLog';
 import type { Billboard3D } from '@/game/render3d/Billboard3D';
 import { woodSprite } from '@/game/render3d/woodTextures';
 import { world3d } from '@/game/render3d/World3D';
@@ -18,6 +18,8 @@ const LAP_ELEVATION = 0.36;
 const STANDING_MIDDLE = 0.9;
 /** O galho assenta, e o minijogo já vem. */
 const SPLIT_PAUSE_MS = 380;
+/** Rachou limpo nesta parte dos galhos (era 3 de 4): o Marco elogia a mão. */
+const CLEAN_FOR_PRAISE = Math.ceil(STICKS * 0.75);
 /** Onde cada galho pousa na terra, e a inclinação: as varas encostadas, formando a tenda (usa as STICKS primeiras). */
 const SLOTS: ReadonlyArray<{ x: number; y: number; angle: number }> = [
   { x: -0.26, y: 0.04, angle: 30 },
@@ -153,10 +155,7 @@ export class LumberWork {
     if (!this.host.host.owns('axe') && this.host.host.takeFromGround('axe')) this.host.host.takeIntoHand('axe', 1);
     if (tile) this.host.host.fling('splitWood', tile.x, tile.y, hero.x, hero.y);
     this.host.host.takeIntoHand('splitWood', 1);
-    this.host.host.itemGet('splitWood', () => {
-      const pit = this.host.pitTile;
-      if (pit) this.host.host.glint(pit.x, pit.y, 0.45);
-    });
+    this.host.host.itemGet('splitWood', () => {});
     this.host.host.persist();
   }
 
@@ -223,7 +222,7 @@ export class LumberWork {
         this.busy = false;
         this.host.host.sparkle(tile.x, tile.y);
         if (this.host.save.laid >= STICKS) {
-          this.host.save.stage = 'light';
+          this.host.save.stage = 'ready';
           getSoundManager().ui.playCozyChime();
         }
         this.host.host.persist();
@@ -249,17 +248,32 @@ export class LumberWork {
     this.host.overlay = undefined;
     this.host.save.attempts = attempts;
     const pit = this.host.pitTile;
-    this.closeUi();
-    if (!pit) return;
+    const seat = this.host.seatTile;
+    const { npc } = this.host;
+    if (!pit || !seat || !npc) return;
     for (const stick of this.host.laidSticks) stick.destroy();
     this.host.laidSticks.length = 0;
-    const fire = this.host.fire ??= this.host.host.addFire(pit.x, pit.y);
-    fire.setHeldCold(false);
-    fire.light();
-    this.host.save.stage = 'done';
-    this.host.save.laid = 0;
-    this.host.save.until = getDay() + getTimeOfDay() + 0.5;
-    adventureState().found.add('campfire');
-    this.host.host.persist();
+    const fire = this.host.host.addFire(pit.x, pit.y);
+    this.host.fire = fire;
+    const base = { ...this.host.dialogBase(), calm: true };
+    const open: I18nLine[] = [
+      { speaker: 'npc', text: t(`npc.businessManNight.split.${this.host.save.clean >= CLEAN_FOR_PRAISE ? 'clean' : 'rough'}`) },
+      { speaker: 'npc', text: t(`npc.businessManNight.fire.${attempts === 0 ? 'first' : 'worked'}`) },
+    ];
+    this.host.host.playNight({
+      fire,
+      pit,
+      seat,
+      npc,
+      story: { ...base, lines: (() => { const [sit, ...rest] = tLines('npc.businessManNight.story'); return [sit, ...open, ...rest]; })() },
+      // Se este é o último pedido do vale, a despedida dele termina com a chave do jardim alto.
+      farewell: { ...base, lines: [...tLines('npc.businessManNight.farewell'), ...(isLastQuest('businessMan') ? tLines('garden.key') : [])] },
+    }, () => {
+      fire.setHeldCold(true);
+      this.host.save.stage = 'done';
+      this.host.host.persist();
+      this.host.host.closeQuest();
+      this.host.host.markHeard();
+    });
   }
 }

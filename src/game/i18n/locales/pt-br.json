@@ -5,18 +5,6 @@
     "name": "Português"
   },
   "loading": "Carregando…",
-  "guidance": {
-    "destination": {
-      "shui": "Siga a trilha a oeste da espada até o bosque de cogumelos.",
-      "sisi": "Siga a trilha a oeste do portão até a horta e o cavalete.",
-      "marco": "Na trilha da forja, tome o desvio a leste até o quintal com lenha e cepo.",
-      "thea": "Siga a trilha a leste do portão e depois para o norte até a forja.",
-      "camp": "Volte ao acampamento para descansar.",
-      "garden": "Leve a chave ao portão do Jardim Alto.",
-      "hearth": "Siga até a fogueira no alto do jardim."
-    },
-    "stack": "Coloque a lenha rachada na fogueira."
-  },
   "title": {
     "words": [
       "ZERO",
@@ -42,7 +30,7 @@
       "stone": "Uma pedra.",
       "bucket": "Um balde. Encha na água.",
       "bucketFull": "Água.",
-      "bucketSand": "Areia da praia. Leve ao forno.",
+      "bucketSand": "Areia da praia. Leve ao forno da Thea.",
       "charcoal": "Carvão. Funde minério.",
       "iron": "Ferro.",
       "ore": "Minério de ferro. Funda.",
@@ -64,7 +52,7 @@
       "splitWood": "O galho, em dois. Leve à terra.",
       "sand": "Areia da praia.",
       "ash": "Cinza da fogueira.",
-      "glass": "Vidro. Leve ao tripé.",
+      "glass": "Vidro. Leve à Thea.",
       "telescope": "O telescópio!",
       "stool": "Um banquinho. Não serve para nada. Fica bonito.",
       "lantern": "Uma lanterna. Acende quando escurece.",
@@ -113,15 +101,7 @@
       "flowerPot": "Vaso",
       "sundial": "Relógio de sol",
       "cairn": "Pilha de pedras",
-      "windChime": "Sino de vento",
-      "campfire": "Fogueira",
-      "foraging": "Colheita",
-      "painting": "Pintura",
-      "observing": "Mirante",
-      "moon": "Lua",
-      "jupiter": "Júpiter",
-      "saturn": "Saturno",
-      "pleiades": "Plêiades"
+      "windChime": "Sino de vento"
     }
   },
   "dialog": {
@@ -152,9 +132,7 @@
     "pressKey": "Aperte uma tecla",
     "title": "PAUSA",
     "resume": "Retornar ao jogo",
-    "basket": "Cesta de cogumelos",
-    "take": "Pegar",
-    "putBack": "Guardar na cesta",
+    "talks": "Conversas",
     "options": "Opções",
     "quit": "Sair",
     "back": "Voltar",
@@ -212,18 +190,10 @@
     "lookSoft": "Translúcida",
     "lookSolid": "Sólida",
     "vibration": "Vibração",
-    "language": "Idioma",
-    "emptyBasket": "Cesta vazia",
-    "prepare": "Escolha como preparar uma unidade.",
-    "nearFire": "Aproxime-se de uma fogueira acesa para cozinhar.",
-    "roast": "Assar",
-    "tea": "Chá",
-    "consume": "Usar uma unidade de {name}?"
+    "language": "Idioma"
   },
   "npc": {
     "painterEasel": {
-      "clear": "Apagar",
-      "confirm": "Apagar a pintura atual?",
       "done": "Terminei",
       "leave": "Sair"
     }
@@ -286,8 +256,8 @@
     "build": "Construir"
   },
   "controls": {
-    "hint": "Z interage e pega · X usa",
-    "touchHint": "Arraste para andar · A interage e pega · B usa",
+    "hint": "Z fala e pega · X usa",
+    "touchHint": "Arraste para andar · A fala e pega · B usa",
     "skipIntro": "Z pula a cena",
     "skipIntroTouch": "Toque de novo para pular",
     "attackTitle": "Mão (Z)",
@@ -447,13 +417,11 @@
     "sections": {
       "tools": "Ferramentas",
       "materials": "Materiais",
-      "neighbours": "Ofícios",
+      "neighbours": "Para os vizinhos",
       "mushrooms": "Cogumelos",
       "animals": "Bichos",
       "home": "Casa",
-      "relics": "Relíquias",
-      "activities": "Lembranças",
-      "sky": "Céu"
+      "relics": "Relíquias"
     },
     "unknownName": "???",
     "unknownText": "Ainda não achei isto.",
@@ -461,14 +429,14 @@
     "keys": "Setas folheiam  ·  X fecha",
     "keysTouch": "Fechar o caderno",
     "entry": {
-      "knife": "A faca tem uma escova para limpar os cogumelos.",
-      "axe": "O machado. Derruba a árvore seca e racha o graveto no cepo.",
-      "shovel": "A pá. Abre as covas na terra rachada, onde as sementes de tinta vão morar.",
+      "knife": "Presente da Shui, com uma escova no cabo. Cortar o cogumelo, em vez de arrancar, deixa inteiro o que ele tem debaixo da terra.",
+      "axe": "O machado do Marco. Derruba a árvore seca e racha o graveto no cepo.",
+      "shovel": "A pá da Sisi. Abre as covas na terra rachada, onde as sementes de tinta vão morar.",
       "bucket": "Um balde de madeira. Enche na água; a água rega o que foi plantado e apaga fogo.",
-      "pickaxe": "A picareta. Quebra pedra, e da pedra sai pedra, carvão ou minério, conforme o veio.",
-      "scythe": "A foice abre caminhos no capim alto.",
-      "key": "A chave do Jardim Alto. Estava escondida na terra rachada.",
-      "wood": "Um graveto de árvore seca. Vira ponte sobre a água, fica em pé no cepo e, aceso, vira tocha.",
+      "pickaxe": "A picareta da Thea. Quebra pedra, e da pedra sai pedra, carvão ou minério, conforme o veio.",
+      "scythe": "A foice que a Morte deixou no acampamento. Corta capim alto. Ela nunca voltou para buscar.",
+      "key": "A chave do jardim alto. Quem fecha o último pedido do vale é quem a entrega.",
+      "wood": "Um graveto de árvore seca. Vira ponte sobre a água, fica em pé no cepo do Marco e, aceso, vira tocha.",
       "splitWood": "O graveto rachado em dois no cepo. Lenha rachada seca mais depressa e pega fogo mais fácil.",
       "stone": "Uma pedra que a picareta soltou. Na água, vira vau; na lava, esfria e vira chão.",
       "charcoal": "Carvão, tirado do veio preto perto da lava. No forno, ele rouba o oxigênio do minério e deixa o ferro.",
@@ -477,25 +445,17 @@
       "iron": "Uma barra de ferro de verdade. Do minério até aqui foram o carvão, o forno e o martelo.",
       "sand": "Areia da praia do norte, num balde, de um montinho que o vento juntou. É quase toda sílica, a matéria de que o vidro é feito.",
       "ash": "Cinza de fogueira. Tem potássio, que ajuda a areia a derreter num fogo menos quente.",
-      "glass": "Vidro de areia e cinza, fundido no forno. Polido, vira lente.",
-      "dyeSeeds": "Sementes sortidas: quatro plantas que dão tinta. Cada uma vai numa cova.",
-      "dyeBundle": "As quatro flores de tinta, colhidas. Delas saem as cores do quadro.",
-      "brush": "O pincel. Com ele, o quadro no cavalete ganha as cores das flores.",
-      "telescope": "O telescópio, com a lente de vidro. Lá do alto do planalto, ele aproxima as estrelas.",
+      "glass": "Vidro de areia e cinza, fundido no forno da Thea. Polido, vira lente.",
+      "dyeSeeds": "Sementes sortidas da Sisi: quatro plantas que dão tinta. Cada uma vai numa cova.",
+      "dyeBundle": "As quatro flores de tinta, colhidas. Delas saem as cores do quadro da Sisi.",
+      "brush": "O pincel da Sisi. Com ele, o quadro no cavalete ganha as cores das flores.",
+      "telescope": "O telescópio da Thea, com a lente de vidro. Lá do alto do planalto, ele aproxima as estrelas.",
       "stool": "Um banquinho de graveto, feito na bancada do acampamento. Serve para enfeitar.",
       "lantern": "Graveto e carvão. Acende sozinha quando escurece; de dia, descansa.",
       "flowerPot": "Um vaso de pedra com carvão no fundo: o carvão segura água e adubo na terra. A flor muda com a estação.",
       "sundial": "A sombra do graveto anda com o sol e aponta a hora. De noite, sem sol, ele não marca nada.",
       "cairn": "Pedras empilhadas, a maior embaixo. Pilhas assim marcam trilhas nas montanhas há milhares de anos.",
-      "windChime": "Lascas de minério penduradas num gancho. Batem umas nas outras quando a rajada passa.",
-      "campfire": "Rachei a lenha e soprei a brasa até pegar fogo.",
-      "foraging": "Guardei meu primeiro cogumelo na cesta.",
-      "painting": "Fiz um quadro com as cores da horta.",
-      "observing": "Olhei pela lente que poli.",
-      "moon": "Vi as crateras da Lua.",
-      "jupiter": "Vi as faixas de Júpiter.",
-      "saturn": "Vi os anéis de Saturno.",
-      "pleiades": "Encontrei as Plêiades."
+      "windChime": "Lascas de minério penduradas num gancho. Batem umas nas outras quando a rajada passa."
     }
   },
   "relics": {
@@ -534,17 +494,13 @@
       "name": "Disco Elysium",
       "what": "Livro (que é um jogo) · 2019",
       "text": "Um detetive acorda num albergue sem lembrar o próprio nome, com um enforcado no quintal para investigar. Não há combate: as habilidades dele são vozes que discutem dentro da cabeça.",
-      "notes": [
-        "Mais de um milhão de palavras: um jogo que se lê como romance."
-      ]
+      "notes": ["Mais de um milhão de palavras: um jogo que se lê como romance."]
     },
     "book1984": {
       "name": "1984",
       "what": "Livro de George Orwell · 1949",
       "text": "Winston reescreve o passado no Ministério da Verdade, sob os olhos do Grande Irmão. A novilíngua encolhe as palavras até não sobrar como pensar contra o Partido.",
-      "notes": [
-        "Liberdade é poder dizer que dois e dois são quatro."
-      ]
+      "notes": ["Liberdade é poder dizer que dois e dois são quatro."]
     },
     "odyssey2001": {
       "name": "2001: Uma Odisseia no Espaço",
@@ -654,7 +610,7 @@
   },
   "ending": {
     "epigraph": "Talvez a vida não seja sobre grandes coisas ou um sentido por trás de tudo, mas sim sobre *pequenas coisas*.",
-    "afterword": "O vale continua aqui.",
+    "afterword": "A aventura principal acabou, mas você pode continuar explorando e fazendo as atividades extras.",
     "theEnd": "Fim",
     "credits": [
       {
@@ -668,6 +624,30 @@
       {
         "speaker": "npc",
         "text": "André N. Darcie"
+      },
+      {
+        "speaker": "narrator",
+        "text": "com"
+      },
+      {
+        "speaker": "npc",
+        "text": "Shui, a micóloga"
+      },
+      {
+        "speaker": "npc",
+        "text": "Sisi, a pintora"
+      },
+      {
+        "speaker": "npc",
+        "text": "Marco, o lenhador"
+      },
+      {
+        "speaker": "npc",
+        "text": "Thea, a astronauta"
+      },
+      {
+        "speaker": "npc",
+        "text": "e Sati, o mago"
       },
       {
         "speaker": "narrator",
@@ -851,10 +831,10 @@
       "lantern": "Lanterna",
       "flowerPot": "Vaso",
       "windChime": "Sino de vento",
-      "rack": "Varal",
-      "easel": "Quadro",
-      "woodpile": "Lenha",
-      "chart": "Mapa"
+      "rack": "Varal da Shui",
+      "easel": "Quadro da Sisi",
+      "woodpile": "Lenha do Marco",
+      "chart": "Mapa da Thea"
     },
     "build": {
       "title": "Construir no acampamento",
@@ -866,7 +846,7 @@
       "moveTouch": "Toque no novo lugar, ou em Desmontar",
       "empty": "Tudo já está no acampamento  ·  ↑ muda ou desmonta uma peça  ·  X sai",
       "emptyTouch": "Tudo já está no acampamento: toque numa peça para mudá-la de lugar ou desmontá-la",
-      "memento": "lembrança",
+      "gift": "presente",
       "scrap": "Desmontar",
       "back": "Voltar",
       "done": "Pronto"

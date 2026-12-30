@@ -1,4 +1,3 @@
-import { showGlyphs } from '@/game/dialogs/ValleySpeech';
 import { HAND_FONT, INK, KEY_BORDER, KEY_GLYPH, PAPER_SURFACE, PIXEL_FONT, paperTexture, pixelFrame, seedOf, tornEdge } from '@/game/runtime/uiStyle';
 
 /**
@@ -123,6 +122,7 @@ export class MeditationOverlay {
     b.type = 'button';
     b.className = cls;
     b.innerHTML = html;
+    b.title = label;
     b.setAttribute('aria-label', label);
     // O botão não é "segurar para inspirar": o toque nele não desce até o fundo.
     b.addEventListener('pointerdown', (e) => e.stopPropagation());
@@ -167,14 +167,16 @@ export class MeditationOverlay {
     const paper = paperTexture();
     if (paper) card.style.backgroundImage = `url(${paper})`;
     card.style.clipPath = tornEdge(seedOf(note.fact), 0.8);
-    const add = (cls: string, text: string, glyphs: string): void => {
-      const el = document.createElement('p');
+    const add = (tag: string, cls: string, text: string): void => {
+      const el = document.createElement(tag);
       if (cls) el.className = cls;
-      showGlyphs(el, glyphs, text);
+      el.textContent = text;
       card.appendChild(el);
     };
-    add('zh-med-stats', note.title + ' ' + note.stats, 'Sentar|Respirar|Concluído');
-    add('zh-med-fact', note.fact + ' ' + note.source, 'Olhar|Respirar|Livro');
+    add('h2', '', note.title);
+    add('p', 'zh-med-stats', note.stats);
+    add('p', 'zh-med-fact', note.fact);
+    add('p', 'zh-med-source', note.source);
     wrap.appendChild(card);
     this.root.appendChild(wrap);
     this.note = { el: wrap, shownAt: performance.now(), onDone };

@@ -4,9 +4,24 @@
 import type { HeldItemKind } from '@/game/entities/ItemPickup';
 import { isMushroomKind } from '@/game/fungi/fungi';
 import { getSoundManager } from '@/game/audio/SoundManager';
+import type { NpcKind } from '@/game/world/ScreenContent';
+import { getNpcHome } from '@/game/world/WorldData';
 import type { GameScene } from '../GameScene';
 import { HeroThought } from '@/game/runtime/HeroThought';
 import { ITEM_VISUAL_2D } from './sceneDefs';
+
+/**
+ * AS FERRAMENTAS ÚNICAS e quem as dá: a pontinha do balão aponta para lá (GameScene.uniqueItemSource). A foice não
+ * tem quem dê (a Morte aparece onde o herói dorme): ela só ganha pontinha quando está largada no chão.
+ */
+const UNIQUE_TOOL_GIVERS: Partial<Record<HeldItemKind, NpcKind | null>> = {
+  axe: 'businessMan',
+  shovel: 'painter',
+  bucket: 'painter',
+  pickaxe: 'astronaut',
+  knife: 'radiationSuit',
+  scythe: null,
+};
 
 /** O que BodyBumps usa de GameScene. */
 export type BodyBumpsHost = Pick<GameScene,
@@ -120,7 +135,8 @@ export class BodyBumps {
       const bridge = this.host.query.getWaterAt(wx, wy);
       return bridge?.blocking && bridge.canBuild && held !== 'wood' && held !== 'stone' ? 'wood' : null;
     }
-    if (this.host.query.getHearthAt(wx, wy)) return null;
+    const hearth = this.host.query.getHearthAt(wx, wy);
+    if (hearth) return hearth.isLit && held !== 'wood' ? 'wood' : null;
     const fire = this.host.query.getCampfireAt(wx, wy);
     if (fire) return fire.isLit || fire.isHeldCold || this.host.torch.heldOnFire ? null : 'torch';
     const water = this.host.query.getWaterAt(wx, wy);
@@ -147,12 +163,16 @@ export class BodyBumps {
    * onde o herói dorme, então sem pontinha até ela estar no chão.
    */
   private uniqueItemSource(kind: HeldItemKind): { x: number; y: number } | null {
+    if (!(kind in UNIQUE_TOOL_GIVERS)) return null;
     const hero = this.host.playerWorld;
     const onGround = (this.host.itemManager?.snapshot() ?? [])
       .filter((item) => item.kind === kind)
       .sort((a, b) => Math.hypot(a.worldX - hero.worldX, a.worldY - hero.worldY) - Math.hypot(b.worldX - hero.worldX, b.worldY - hero.worldY))[0];
     if (onGround) return { x: onGround.worldX, y: onGround.worldY };
-    return null;
+    const giver = UNIQUE_TOOL_GIVERS[kind];
+    if (!giver || this.host.npcManager?.isKindHidden(giver)) return null;
+    const home = getNpcHome(giver);
+    return home ? { x: home.worldX, y: home.worldY } : null;
   }
 
   private bumpRefusal(wx: number, wy: number): void {

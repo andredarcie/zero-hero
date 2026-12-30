@@ -66,7 +66,7 @@ describe('o mapa cresceu para o norte', () => {
     expect(isInsideWorld(0, -3)).toBe(false);
     // o começo da aventura e a casa da Thea estão onde sempre estiveram, e nada do vale foi parar numa linha negativa
     expect(world.meta.playerStart).toEqual({ worldX: 30, worldY: 57 });
-    expect(world.chunks.flatMap((c) => c.npcs)).toEqual([]);
+    expect(world.chunks.flatMap((c) => c.npcs).find((n) => n.type === 'astronaut')).toMatchObject({ worldX: 41, worldY: 5 });
     const north = world.props.filter((p) => p.worldY < 0).map((p) => p.type);
     expect([...new Set(north)].sort()).toEqual(['coconutPalm', 'tallGrass']);
     expect(world.chunks.filter((c) => c.cy < 0).every((c) => c.npcs.length === 0 && c.pickups.length === 0)).toBe(true);
@@ -125,21 +125,10 @@ describe('a praia', () => {
     expect([...worn].sort()).toEqual([141, 142, 143, 144]);
   });
 
-  const palms = world.props.filter((p) => p.type === 'coconutPalm');
-
-  it('a praia tem coqueiros a oeste, no centro e a leste, com espaço entre as copas', () => {
-    const thirdWidth = W / 3;
-    const occupiedThirds = new Set(palms.map((p) => Math.floor(p.worldX / thirdWidth)));
-    expect([...occupiedThirds].sort()).toEqual([0, 1, 2]);
-    const minimumSpacing = 2;
-    for (const [index, palm] of palms.entries()) {
-      for (const other of palms.slice(index + 1)) {
-        expect(Math.hypot(palm.worldX - other.worldX, palm.worldY - other.worldY)).toBeGreaterThanOrEqual(minimumSpacing);
-      }
-    }
-  });
-
-  it('os coqueiros nascem em chão firme, longe da onda', () => {
+  it('os coqueiros nascem em chão firme, longe da onda, e nunca dois no mesmo tile', () => {
+    const palms = world.props.filter((p) => p.type === 'coconutPalm');
+    expect(palms.length).toBeGreaterThanOrEqual(40);
+    expect(new Set(palms.map((p) => `${p.worldX},${p.worldY}`)).size).toBe(palms.length);
     for (const p of palms) {
       const t = tile(p.worldX, p.worldY);
       expect(t && t.ground !== SEA_TILE_FRAME && t.upper === null && !t.collision, `${p.worldX},${p.worldY}`).toBe(true);

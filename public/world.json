@@ -995,7 +995,7 @@
           null,
           149,
           153,
-          null,
+          153,
           null,
           null,
           null,
@@ -3148,7 +3148,7 @@
           null,
           null,
           null,
-          null,
+          150,
           null,
           null
         ],
@@ -3816,7 +3816,7 @@
           null,
           null,
           null,
-          null,
+          151,
           null,
           null,
           null,
@@ -4489,12 +4489,12 @@
           null,
           null,
           null,
+          148,
           null,
           null,
           null,
           null,
-          null,
-          null
+          151
         ],
         [
           null,
@@ -4507,7 +4507,7 @@
           null,
           null,
           null,
-          null,
+          151,
           null
         ],
         [
@@ -4534,7 +4534,7 @@
           null,
           null,
           null,
-          null,
+          150,
           null,
           null
         ],
@@ -5179,7 +5179,7 @@
           null,
           null,
           null,
-          null,
+          148,
           null
         ],
         [
@@ -6622,7 +6622,7 @@
           null,
           null,
           0,
-          null
+          7
         ],
         [
           0,
@@ -6891,9 +6891,9 @@
           "worldY": 2
         },
         {
-          "type": "stone",
+          "type": "inkCap",
           "worldX": 11,
-          "worldY": 5
+          "worldY": 10
         }
       ],
       "npcs": []
@@ -7188,7 +7188,7 @@
           null,
           8,
           null,
-          null,
+          9,
           null,
           20,
           null,
@@ -8174,7 +8174,7 @@
           null,
           12,
           0,
-          null,
+          8,
           null,
           null,
           null,
@@ -8189,23 +8189,37 @@
           null,
           null,
           null,
-          null,
+          2,
           null,
           null,
           8
         ],
         [
+          0,
           null,
+          7,
           null,
-          null,
-          null,
-          null,
+          8,
           null,
           2,
           13,
           null,
           0,
+          8,
+          0
+        ],
+        [
           null,
+          null,
+          null,
+          null,
+          null,
+          0,
+          0,
+          null,
+          0,
+          8,
+          0,
           0
         ],
         [
@@ -8216,50 +8230,36 @@
           null,
           null,
           0,
+          7,
+          8,
           null,
-          null,
-          null,
-          0,
-          0
-        ],
-        [
-          null,
-          null,
-          null,
-          null,
-          null,
-          null,
-          null,
-          null,
-          null,
-          null,
-          null,
+          8,
           14
         ],
         [
           null,
           null,
           null,
-          null,
+          7,
           null,
           8,
           null,
           0,
-          null,
+          7,
           12,
           null,
           14
         ],
         [
           null,
-          null,
+          0,
           7,
           null,
           null,
           14,
           14,
-          null,
-          null,
+          0,
+          8,
           2,
           null,
           14
@@ -8273,7 +8273,7 @@
           14,
           14,
           14,
-          null,
+          0,
           14,
           14,
           14
@@ -8450,7 +8450,13 @@
         ]
       ],
       "pickups": [],
-      "npcs": []
+      "npcs": [
+        {
+          "type": "astronaut",
+          "worldX": 41,
+          "worldY": 5
+        }
+      ]
     },
     {
       "cx": 4,
@@ -8744,7 +8750,7 @@
           null,
           2,
           7,
-          null,
+          2,
           0,
           0,
           8,
@@ -8758,11 +8764,11 @@
           0,
           0,
           8,
-          null,
+          2,
           null,
           8,
-          null,
-          null,
+          2,
+          2,
           null,
           null
         ],
@@ -8773,7 +8779,7 @@
           8,
           null,
           null,
-          null,
+          0,
           null,
           null,
           null,
@@ -8966,176 +8972,12 @@
         ]
       ],
       "pickups": [],
-      "npcs": [],
-      "soil": [
-        [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ],
-        [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ],
-        [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ],
-        [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ],
-        [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ],
-        [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ],
-        [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ],
-        [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ],
-        [
-          0,
-          0,
-          0,
-          0,
-          0,
-          2,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ],
-        [
-          0,
-          0,
-          0,
-          0,
-          0,
-          2,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ],
-        [
-          0,
-          0,
-          0,
-          0,
-          0,
-          2,
-          2,
-          0,
-          0,
-          0,
-          0,
-          0
-        ],
-        [
-          0,
-          0,
-          0,
-          0,
-          0,
-          2,
-          2,
-          0,
-          0,
-          0,
-          0,
-          0
-        ]
+      "npcs": [
+        {
+          "type": "businessMan",
+          "worldX": 53,
+          "worldY": 5
+        }
       ]
     },
     {
@@ -9922,7 +9764,7 @@
           null,
           null,
           null,
-          null,
+          0,
           null,
           0
         ],
@@ -9951,7 +9793,7 @@
           null,
           null,
           16,
-          null,
+          0,
           null
         ],
         [
@@ -9975,12 +9817,12 @@
           10,
           null,
           null,
-          null,
+          1,
           null,
           15,
           null,
           null,
-          null
+          7
         ],
         [
           15,
@@ -9991,10 +9833,10 @@
           0,
           7,
           null,
-          null,
-          null,
-          null,
-          null
+          13,
+          7,
+          1,
+          0
         ]
       ],
       "collisions": [
@@ -10167,8 +10009,20 @@
           false
         ]
       ],
-      "pickups": [],
-      "npcs": []
+      "pickups": [
+        {
+          "type": "puffball",
+          "worldX": 12,
+          "worldY": 21
+        }
+      ],
+      "npcs": [
+        {
+          "type": "painter",
+          "worldX": 17,
+          "worldY": 17
+        }
+      ]
     },
     {
       "cx": 2,
@@ -11036,11 +10890,11 @@
           null,
           null,
           10,
-          null,
+          10,
           20,
           0,
-          null,
-          null,
+          0,
+          2,
           14,
           16
         ],
@@ -11049,9 +10903,9 @@
           null,
           4,
           4,
+          10,
           null,
-          null,
-          null,
+          0,
           19,
           4,
           4,
@@ -11070,7 +10924,7 @@
           4,
           4,
           4,
-          null
+          0
         ],
         [
           7,
@@ -11084,7 +10938,7 @@
           4,
           4,
           4,
-          null
+          7
         ],
         [
           null,
@@ -11549,12 +11403,12 @@
         [
           20,
           0,
-          null,
+          7,
           19,
           null,
-          null,
-          null,
-          null,
+          1,
+          1,
+          7,
           0,
           20,
           19,
@@ -11566,12 +11420,12 @@
           0,
           20,
           10,
-          null,
-          null,
+          1,
+          10,
           20,
           19,
           7,
-          null,
+          11,
           14
         ],
         [
@@ -11580,8 +11434,8 @@
           null,
           null,
           null,
-          null,
-          null,
+          7,
+          7,
           0,
           null,
           null,
@@ -11594,8 +11448,8 @@
           null,
           7,
           20,
-          null,
-          null,
+          19,
+          19,
           19,
           19,
           null,
@@ -11603,15 +11457,15 @@
           7
         ],
         [
+          1,
           null,
           null,
+          7,
           null,
-          null,
-          null,
-          null,
+          8,
           20,
           null,
-          null,
+          0,
           20,
           10,
           10
@@ -11620,13 +11474,13 @@
           null,
           10,
           null,
-          null,
+          7,
           null,
           null,
           null,
           19,
           0,
-          null,
+          1,
           10,
           1
         ],
@@ -11650,7 +11504,7 @@
           19,
           7,
           null,
-          null,
+          8,
           2,
           null,
           0,
@@ -11664,7 +11518,7 @@
           0,
           7,
           19,
-          null,
+          0,
           0,
           0,
           19,
@@ -11886,177 +11740,7 @@
         ]
       ],
       "pickups": [],
-      "npcs": [],
-      "soil": [
-        [
-          0,
-          0,
-          0,
-          0,
-          0,
-          2,
-          2,
-          0,
-          0,
-          0,
-          0,
-          0
-        ],
-        [
-          0,
-          0,
-          0,
-          0,
-          0,
-          2,
-          2,
-          0,
-          0,
-          0,
-          0,
-          0
-        ],
-        [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          2,
-          0,
-          0,
-          0,
-          0,
-          0
-        ],
-        [
-          0,
-          0,
-          0,
-          0,
-          0,
-          2,
-          2,
-          0,
-          0,
-          0,
-          0,
-          0
-        ],
-        [
-          0,
-          0,
-          0,
-          0,
-          0,
-          2,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ],
-        [
-          0,
-          0,
-          0,
-          0,
-          0,
-          2,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ],
-        [
-          0,
-          0,
-          0,
-          0,
-          0,
-          2,
-          2,
-          0,
-          0,
-          0,
-          0,
-          0
-        ],
-        [
-          0,
-          0,
-          0,
-          0,
-          0,
-          2,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ],
-        [
-          0,
-          0,
-          0,
-          0,
-          0,
-          2,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ],
-        [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ],
-        [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ],
-        [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ]
-      ]
+      "npcs": []
     },
     {
       "cx": 0,
@@ -12941,14 +12625,14 @@
         [
           14,
           9,
-          null,
-          null,
+          13,
+          8,
           null,
           20,
           null,
           null,
           19,
-          null,
+          11,
           11,
           11
         ],
@@ -14635,7 +14319,13 @@
           false
         ]
       ],
-      "pickups": [],
+      "pickups": [
+        {
+          "type": "oyster",
+          "worldX": 44,
+          "worldY": 30
+        }
+      ],
       "npcs": []
     },
     {
@@ -15551,7 +15241,7 @@
           19,
           null,
           0,
-          null,
+          0,
           null
         ],
         [
@@ -15570,17 +15260,17 @@
         ],
         [
           1,
-          null,
-          null,
-          null,
-          null,
           null,
           null,
           null,
           null,
           19,
           20,
-          null
+          0,
+          null,
+          19,
+          20,
+          0
         ],
         [
           null,
@@ -15589,12 +15279,12 @@
           1,
           null,
           null,
+          0,
           null,
           null,
           null,
-          null,
-          null,
-          null
+          0,
+          0
         ],
         [
           null,
@@ -15604,10 +15294,10 @@
           null,
           null,
           null,
-          null,
-          null,
-          null,
-          null,
+          4,
+          20,
+          0,
+          1,
           null
         ],
         [
@@ -15620,8 +15310,8 @@
           null,
           null,
           null,
-          null,
-          null,
+          1,
+          4,
           4
         ],
         [
@@ -15633,9 +15323,9 @@
           null,
           0,
           4,
+          0,
           null,
-          null,
-          null,
+          4,
           4
         ],
         [
@@ -15647,7 +15337,7 @@
           20,
           null,
           null,
-          null,
+          19,
           4,
           4,
           4
@@ -16012,193 +15702,14 @@
           "type": "porcini",
           "worldX": 2,
           "worldY": 40
-        },
-        {
-          "type": "puffball",
-          "worldX": 5,
-          "worldY": 38
-        },
-        {
-          "type": "inkCap",
-          "worldX": 10,
-          "worldY": 38
-        },
-        {
-          "type": "oyster",
-          "worldX": 8,
-          "worldY": 43
         }
       ],
-      "npcs": [],
-      "soil": [
-        [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ],
-        [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ],
-        [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ],
-        [
-          0,
-          0,
-          0,
-          0,
-          2,
-          2,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ],
-        [
-          0,
-          0,
-          0,
-          0,
-          2,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ],
-        [
-          0,
-          0,
-          0,
-          0,
-          2,
-          2,
-          2,
-          0,
-          0,
-          0,
-          0,
-          0
-        ],
-        [
-          0,
-          0,
-          0,
-          0,
-          0,
-          2,
-          2,
-          2,
-          2,
-          0,
-          0,
-          0
-        ],
-        [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          2,
-          2,
-          0,
-          0
-        ],
-        [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          2,
-          2,
-          2,
-          0,
-          0
-        ],
-        [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          2,
-          2,
-          0,
-          0
-        ],
-        [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          2,
-          2,
-          0,
-          0,
-          0
-        ],
-        [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ]
+      "npcs": [
+        {
+          "type": "radiationSuit",
+          "worldX": 5,
+          "worldY": 40
+        }
       ]
     },
     {
@@ -16432,9 +15943,9 @@
           null
         ],
         [
+          0,
           null,
-          null,
-          null,
+          0,
           17,
           17,
           null,
@@ -16462,7 +15973,7 @@
         [
           0,
           0,
-          null,
+          0,
           1,
           17,
           null,
@@ -16505,7 +16016,7 @@
           4,
           19,
           20,
-          null,
+          0,
           0,
           0,
           0,
@@ -16519,7 +16030,7 @@
           4,
           4,
           4,
-          null,
+          1,
           null,
           20,
           null,
@@ -20831,7 +20342,13 @@
         ]
       ],
       "pickups": [],
-      "npcs": [],
+      "npcs": [
+        {
+          "type": "wizard",
+          "worldX": 31,
+          "worldY": 53
+        }
+      ],
       "soil": [
         [
           0,
@@ -22731,8 +22248,38 @@
     },
     {
       "type": "tallGrass",
+      "worldX": 50,
+      "worldY": 14
+    },
+    {
+      "type": "tallGrass",
+      "worldX": 51,
+      "worldY": 14
+    },
+    {
+      "type": "tallGrass",
+      "worldX": 50,
+      "worldY": 15
+    },
+    {
+      "type": "tallGrass",
       "worldX": 52,
       "worldY": 14
+    },
+    {
+      "type": "tallGrass",
+      "worldX": 56,
+      "worldY": 14
+    },
+    {
+      "type": "tallGrass",
+      "worldX": 57,
+      "worldY": 14
+    },
+    {
+      "type": "tallGrass",
+      "worldX": 57,
+      "worldY": 15
     },
     {
       "type": "tallGrass",
@@ -24326,6 +23873,11 @@
       "worldY": 2
     },
     {
+      "type": "woodpile",
+      "worldX": 50,
+      "worldY": 2
+    },
+    {
       "type": "sawhorse",
       "worldX": 54,
       "worldY": 2
@@ -24334,6 +23886,11 @@
       "type": "stump",
       "worldX": 57,
       "worldY": 2
+    },
+    {
+      "type": "stump",
+      "worldX": 49,
+      "worldY": 9
     },
     {
       "type": "axeStump",
@@ -24563,6 +24120,21 @@
     },
     {
       "type": "coconutPalm",
+      "worldX": 15,
+      "worldY": -14
+    },
+    {
+      "type": "coconutPalm",
+      "worldX": 15,
+      "worldY": -13
+    },
+    {
+      "type": "coconutPalm",
+      "worldX": 25,
+      "worldY": -14
+    },
+    {
+      "type": "coconutPalm",
       "worldX": 27,
       "worldY": -14
     },
@@ -24573,12 +24145,37 @@
     },
     {
       "type": "coconutPalm",
+      "worldX": 31,
+      "worldY": -14
+    },
+    {
+      "type": "coconutPalm",
       "worldX": 32,
       "worldY": -14
     },
     {
       "type": "coconutPalm",
+      "worldX": 33,
+      "worldY": -14
+    },
+    {
+      "type": "coconutPalm",
       "worldX": 24,
+      "worldY": -13
+    },
+    {
+      "type": "coconutPalm",
+      "worldX": 25,
+      "worldY": -13
+    },
+    {
+      "type": "coconutPalm",
+      "worldX": 27,
+      "worldY": -13
+    },
+    {
+      "type": "coconutPalm",
+      "worldX": 35,
       "worldY": -13
     },
     {
@@ -24593,8 +24190,48 @@
     },
     {
       "type": "coconutPalm",
+      "worldX": 44,
+      "worldY": -15
+    },
+    {
+      "type": "coconutPalm",
       "worldX": 46,
       "worldY": -15
+    },
+    {
+      "type": "coconutPalm",
+      "worldX": 36,
+      "worldY": -14
+    },
+    {
+      "type": "coconutPalm",
+      "worldX": 37,
+      "worldY": -14
+    },
+    {
+      "type": "coconutPalm",
+      "worldX": 43,
+      "worldY": -14
+    },
+    {
+      "type": "coconutPalm",
+      "worldX": 46,
+      "worldY": -14
+    },
+    {
+      "type": "coconutPalm",
+      "worldX": 47,
+      "worldY": -14
+    },
+    {
+      "type": "coconutPalm",
+      "worldX": 36,
+      "worldY": -13
+    },
+    {
+      "type": "coconutPalm",
+      "worldX": 37,
+      "worldY": -13
     },
     {
       "type": "coconutPalm",
@@ -24623,13 +24260,33 @@
     },
     {
       "type": "coconutPalm",
+      "worldX": 15,
+      "worldY": -10
+    },
+    {
+      "type": "coconutPalm",
+      "worldX": 15,
+      "worldY": -9
+    },
+    {
+      "type": "coconutPalm",
       "worldX": 23,
       "worldY": -7
     },
     {
       "type": "coconutPalm",
+      "worldX": 26,
+      "worldY": -12
+    },
+    {
+      "type": "coconutPalm",
       "worldX": 33,
       "worldY": -12
+    },
+    {
+      "type": "coconutPalm",
+      "worldX": 35,
+      "worldY": -11
     },
     {
       "type": "coconutPalm",
@@ -24643,8 +24300,28 @@
     },
     {
       "type": "coconutPalm",
+      "worldX": 33,
+      "worldY": -7
+    },
+    {
+      "type": "coconutPalm",
       "worldX": 32,
       "worldY": -6
+    },
+    {
+      "type": "coconutPalm",
+      "worldX": 33,
+      "worldY": -5
+    },
+    {
+      "type": "coconutPalm",
+      "worldX": 36,
+      "worldY": -12
+    },
+    {
+      "type": "coconutPalm",
+      "worldX": 44,
+      "worldY": -12
     },
     {
       "type": "coconutPalm",
@@ -24654,6 +24331,11 @@
     {
       "type": "coconutPalm",
       "worldX": 44,
+      "worldY": -11
+    },
+    {
+      "type": "coconutPalm",
+      "worldX": 46,
       "worldY": -11
     },
     {
@@ -24693,13 +24375,28 @@
     },
     {
       "type": "coconutPalm",
+      "worldX": 50,
+      "worldY": -8
+    },
+    {
+      "type": "coconutPalm",
       "worldX": 54,
       "worldY": -8
     },
     {
       "type": "coconutPalm",
+      "worldX": 49,
+      "worldY": -7
+    },
+    {
+      "type": "coconutPalm",
       "worldX": 51,
       "worldY": -7
+    },
+    {
+      "type": "coconutPalm",
+      "worldX": 50,
+      "worldY": -6
     }
   ],
   "dialogs": {

@@ -54,7 +54,6 @@ export interface PainterHost {
   persist: () => void;
   closeQuest: () => void;
   markHeard: () => void;
-  refreshCampEasel: () => void;
 }
 
 export class PainterQuest {
@@ -68,7 +67,6 @@ export class PainterQuest {
 
   public constructor(public readonly host: PainterHost) {
     this.save = adventureState().paintQuest;
-    this.save.seeded ??= 0;
     // Um save de quando a Sisi só pedia dois canteiros: quem fechou aquele pedido está fechado.
     const progress = adventureState().questProgress;
     if ((progress.get('painter/grow') ?? 0) >= 2 && this.save.stage === 'start') {
@@ -142,11 +140,8 @@ export class PainterQuest {
     if (!this.save.art) return;
     const image = document.createElement('img');
     image.onload = () => {
-      if (this.save.art !== image.src) return;
-      this.studio.loadArt(image);
       publishEaselArt(image);
       this.easel?.setTexture(EASEL_ART_TEXTURE, 0);
-      this.host.refreshCampEasel();
     };
     image.src = this.save.art;
   }
@@ -168,7 +163,7 @@ export class PainterQuest {
       getSoundManager().work.playGrassCut();
     }
     if (!changed) return;
-    if (!this.hasEasel() && this.save.plots.length === PLOT_COUNT && this.save.plots.every((plot) => plot.level >= GROW_LEVELS)) this.save.stage = 'harvest';
+    if (this.save.stage === 'grow' && this.save.plots.every((plot) => plot.level >= GROW_LEVELS)) this.save.stage = 'harvest';
     this.host.persist();
   }
 

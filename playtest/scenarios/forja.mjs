@@ -1,10 +1,11 @@
-// A FORJA VELHA E A CRATERA (objects/OldForge.ts, CrashSite.ts): no vale solitário não há morador esperando ali;
-// a picareta está acessível no chão e o forno, a bigorna, a cratera e a parede da forja continuam jogáveis.
+// A THEA SEM CASA E A FORJA VELHA (objects/OldForge.ts, scripts/forja-velha.mjs): a casa da astronauta saiu (ela caiu
+// do céu; a busca dela é voltar para casa), e o forno e a bigorna viraram o que sobrou da oficina de um ferreiro que
+// foi embora. Confere e fotografa.
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export default {
   name: 'forja',
-  description: 'A forja velha e a cratera no modo solitário: sem NPCs, picareta disponível e placa legível.',
+  description: 'A Thea sem casa, e a forja velha do ferreiro em volta do forno e da bigorna.',
   needsGame: false,
   async run({ driver, shot, assert }) {
     const { page } = driver;
@@ -22,34 +23,56 @@ export default {
 
     const st = await page.evaluate(() => {
       const g = window.gameDebug;
-      const state = g.getState();
       return {
+        // Onde era a casa (36..38 × 7..8) e o banco (39,8): só o fundo da cratera (37,8) é sólido, o resto é chão.
         noHouse: [[36, 7], [37, 7], [38, 7], [36, 8], [38, 8], [39, 8]].every(([x, y]) => !g.world.solid(x, y)),
         crash: [[37, 8], [37, 6], [36, 9], [39, 7]].every(([x, y]) => g.world.solid(x, y)),
         ruins: [[46, 5], [45, 8], [45, 3]].every(([x, y]) => g.world.solid(x, y)),
         free: [[44, 5], [45, 6], [44, 7], [43, 6], [42, 7], [43, 8]].every(([x, y]) => !g.world.solid(x, y)),
-        npcs: state.solo.npcs.length,
-        pickaxe: state.groundItems.some((i) => i.kind === 'pickaxe') || g.items.owns('pickaxe'),
       };
     });
-    assert('Não há casa nem moradores na cratera', st.noHouse && st.npcs === 0, JSON.stringify(st));
-    assert('A picareta está disponível sem depender de NPC', st.pickaxe, JSON.stringify(st));
+    assert('Thea: não há mais casa, porta nem banco dela', st.noHouse, JSON.stringify(st));
     assert('Cratera: o fundo e os pedaços da nave barram o passo', st.crash, JSON.stringify(st));
     assert('Forja velha: os restos barram o passo', st.ruins, JSON.stringify(st));
     assert('Forja velha: o forno e a bigorna continuam livres dos quatro lados', st.free, JSON.stringify(st));
 
-    await put(37, 11, 0, -1);
-    await sleep(1600);
-    await shot('01-cratera', { note: 'A cratera vazia no modo solitário' });
-    await put(44, 9, 0, -1);
-    await sleep(1400);
-    await shot('02-forja-velha', { note: 'O forno e a bigorna da forja velha' });
-    await put(45, 4, 0, -1);
-    await sleep(1200);
+    // A PRIMEIRA FALA DA THEA: quem ela é e por que está aqui.
+    await put(41, 6, 0, -1);
+    await sleep(1500);
     await page.keyboard.press('z');
-    await sleep(1000);
-    const reading = await page.evaluate(() => ({ open: !!window.gameDebug.dialog.open(), npcs: window.gameDebug.getState().solo.npcs.length }));
+    await sleep(1500);
+    const hello = await page.evaluate(() => document.body.innerText);
+    await shot('00-thea-ola', { note: 'A primeira fala da Thea' });
+    assert('Thea: a primeira fala conta que a nave caiu', /nave caiu/i.test(hello) || /ship crashed/i.test(hello), hello.slice(0, 200));
+    // Até a conversa (e a entrega da picareta) acabar de vez.
+    for (let i = 0; i < 80; i += 1) {
+      const busy = await page.evaluate(() => window.gameDebug.dialog.open() || window.gameDebug.getState().cutsceneActive);
+      if (!busy && i > 3) break;
+      await page.keyboard.press('z');
+      await sleep(300);
+    }
+    // O "ganhou a picareta" fecha sozinho (ou com Z): espera ele sair da tela.
+    await sleep(4000);
+    for (let i = 0; i < 30 && await page.evaluate(() => window.gameDebug.dialog.open() || window.gameDebug.getState().cutsceneActive); i += 1) {
+      await page.keyboard.press('z');
+      await sleep(300);
+    }
+
+    await put(37, 11, 0, -1);
+    await sleep(2500);
+    await shot('01-cratera', { note: 'A cratera onde a nave caiu, com os pedaços em volta, onde era a casa' });
+    await put(40, 9, 0, -1);
+    await sleep(2000);
+    await shot('01b-acampamento-da-thea', { note: 'O acampamento da Thea, a cratera e a forja velha ao lado' });
+    await put(44, 9, 0, -1);
+    await sleep(2000);
+    await shot('02-forja-velha', { note: 'O forno e a bigorna no piso de lajes, a chaminé caída, as ferramentas velhas' });
+    await put(45, 4, 0, -1);
+    await sleep(2000);
+    await page.keyboard.press('z');
+    await sleep(1200);
+    const reading = await page.evaluate(() => !!window.gameDebug.dialog.open());
     await shot('03-placa-da-forja', { note: 'Lendo a parede da forja: "A forja velha."' });
-    assert('Forja velha: a parede se lê (Z abre a narração, sem NPCs)', reading.open && reading.npcs === 0, JSON.stringify(reading));
+    assert('Forja velha: a parede se lê (Z abre a fala)', reading, String(reading));
   },
 };

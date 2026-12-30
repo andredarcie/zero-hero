@@ -1,5 +1,4 @@
 import { HAND_FONT, PAPER_SURFACE, paperTexture, seedOf, tornEdge } from '@/game/runtime/uiStyle';
-import { showGlyphs, speechFor } from '@/game/dialogs/ValleySpeech';
 
 /**
  * O BILHETE DA MANHÃ SEGUINTE (pedido do autor, 2026-11-17): depois dos créditos o Zero acorda no acampamento, e o
@@ -48,7 +47,7 @@ export class AfterwordNote {
     const paper = paperTexture();
     if (paper) card.style.backgroundImage = `url(${paper})`;
     card.style.clipPath = tornEdge(seedOf(text), 0.8);
-    showGlyphs(card, speechFor('ending.afterword')?.[0] ?? 'Concluído', text);
+    card.textContent = text;
     root.append(style, card);
     document.body.appendChild(root);
     this.root = root;

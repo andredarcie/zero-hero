@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import { setWorldData } from '@/game/world/WorldData';
+import { getNpcHome, setWorldData } from '@/game/world/WorldData';
 import { AUTHORED_TRAILS, authoredTiles, valleyBlocked } from '@/game/world/trails';
 import { crackTiles } from './PainterCracks';
 
@@ -18,13 +18,13 @@ describe('as covas rachadas da Sisi', () => {
   });
 
   it('duas, um vão, duas: o vão é a coluna dela (pedido do autor: "hoje está tudo coladinho")', () => {
-    const sisi = { worldX: 17, worldY: 17 };
+    const sisi = getNpcHome('painter')!;
     const xs = crackTiles(sisi).map((t) => t.x).sort((a, b) => a - b);
     expect(xs).toEqual([sisi.worldX - 2, sisi.worldX - 1, sisi.worldX + 1, sisi.worldX + 2]);
   });
 
   it('são quatro, em chão livre, a pelo menos dois passos dela, fora da frente e fora da trilha', () => {
-    const sisi = { worldX: 17, worldY: 17 };
+    const sisi = getNpcHome('painter')!;
     const tiles = crackTiles(sisi);
     const blocked = valleyBlocked();
     const trail = authoredTiles(AUTHORED_TRAILS.find((t) => t.id === 'trail-sisi')!.corners);
@@ -38,7 +38,7 @@ describe('as covas rachadas da Sisi', () => {
   });
 
   it('semeadas, não fecham o caminho: da ponta da trilha ainda se chega à frente dela', () => {
-    const sisi = { worldX: 17, worldY: 17 };
+    const sisi = getNpcHome('painter')!;
     const mounds = new Set(crackTiles(sisi).map((t) => `${t.x},${t.y}`));
     const base = valleyBlocked();
     const blocked = (x: number, y: number): boolean => base(x, y) || mounds.has(`${x},${y}`);

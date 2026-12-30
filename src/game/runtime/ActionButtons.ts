@@ -1,7 +1,6 @@
-import { getKeyLetter, getTextScale } from '@/game/runtime/accessibility';
+import { getTextScale } from '@/game/runtime/accessibility';
 import { onPadModeChange, usingPad } from '@/game/runtime/gamepad';
 import { t } from '@/game/i18n/i18n';
-import { glyphSprite, showGlyphs, speechFor } from '@/game/dialogs/ValleySpeech';
 import { applyTouchSettings, haptic } from '@/game/runtime/touchSettings';
 import {
   BOOK_FONT, KEY_BG, KEY_BORDER, KEY_GLYPH, PIXEL_FONT, WOOD_PANEL, pixelDisc, pixelFrame,
@@ -292,24 +291,12 @@ export class ControlsHint {
   private readonly el: HTMLDivElement;
   private timer?: number;
 
-  public constructor(message: string, showMs = 6500, top = false) {
+  public constructor(text: string, showMs = 6500, top = false) {
     ensureStyle();
     this.el = document.createElement('div');
     this.el.id = HINT_ID;
     if (top) this.el.classList.add('zh-hint-top');
-    showGlyphs(this.el, speechFor(message)?.[0] ?? 'Algo falta', t(message));
-    if (message === 'controls.hint' || message === 'controls.touchHint') {
-      const chip = (key: string): HTMLSpanElement => {
-        const span = document.createElement('span');
-        span.textContent = key;
-        span.style.marginInline = '0.35em';
-        return span;
-      };
-      const isTouch = message === 'controls.touchHint';
-      this.el.replaceChildren(glyphSprite('Mover'),
-        chip(isTouch ? 'A' : getKeyLetter('hand')), glyphSprite('Colher'),
-        chip(isTouch ? 'B' : getKeyLetter('use')), glyphSprite('Usar'));
-    }
+    this.el.textContent = text;
     this.el.style.fontSize = `${HINT_FONT_PX * getTextScale()}px`;
     document.body.appendChild(this.el);
     requestAnimationFrame(() => this.el.classList.add('zh-show'));

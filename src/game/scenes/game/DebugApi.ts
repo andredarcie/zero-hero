@@ -7,8 +7,6 @@ import { getTimeOfDay, timeOfDayLabel } from '@/game/runtime/timeOfDay';
 import { t } from '@/game/i18n/i18n';
 import { getSoundManager } from '@/game/audio/SoundManager';
 import { getDialogKinds, getWorldName } from '@/game/world/WorldData';
-import { adventureState } from '@/game/runtime/adventureState';
-import { KEY_SPOT } from './RelicDig';
 import { questSnapshot } from '@/game/runtime/QuestLog';
 import type { GameScene } from '../GameScene';
 import { type GameDebugApi } from '@/game/debug/debugHooks';
@@ -55,14 +53,6 @@ export class DebugApi {
         heldOnFire: this.host.torch.heldOnFire,
         heldItem: this.host.heldItem,
         inventory: this.host.inventory.list(),
-        solo: {
-          npcs: this.host.npcManager?.getActiveWorldPositions() ?? [],
-          keySpot: KEY_SPOT, arc: this.host.arc.snapshot(),
-          basket: adventureState().basket, regrowth: adventureState().mushroomDays,
-          discovered: [...adventureState().found],
-          sky: adventureState().skyQuest, lumber: adventureState().lumberQuest,
-          painting: { ...adventureState().paintQuest, art: Boolean(adventureState().paintQuest.art) },
-        },
         bagOpen: false,
         orderOpen: this.host.orders.orderOverlay !== undefined,
         facing: { ...(this.host.movementController?.facing ?? { dx: 0, dy: 1 }) },
@@ -116,7 +106,6 @@ export class DebugApi {
         heroScale: this.host.hero.scaleX,
         levelName: getWorldName(),
         dialogOpen: this.host.dialog.dialogOpen,
-        dialogGlyphs: this.host.dialog.dialogOverlay?.visibleGlyphs,
         itemGetOpen: this.host.hand.itemGetOpen,
         cutsceneActive: this.host.cutsceneActive,
         resting: this.host.camp.rest.isResting,
@@ -158,10 +147,6 @@ export class DebugApi {
     const clearHooks = registerSceneDebugHooks(this.host, () => JSON.stringify({
       coordinateSystem: 'tile grid; origin=(0,0) at world top-left; +x east/right, +y south/down',
       ...this.debugApi?.getState(),
-      heroAnimation: {
-        walking: this.host.hero.walking, frame: this.host.hero.frame,
-        facing: this.host.hero.walkFacing, flipX: this.host.hero.flipX,
-      },
     }));
     // O PAINEL DE TESTES (tecla ' à esquerda do 1; ver debug/DevPanel): só na aventura, e só rodando local.
     const panel = this.host.adventure && devToolsAllowed()

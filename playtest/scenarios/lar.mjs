@@ -121,17 +121,18 @@ export default {
     const stock = (await home()).stock;
     assert('A bancada guardou tudo', stock.wood === 9 && stock.stone === 6 && stock.charcoal === 3 && stock.ore === 1, JSON.stringify(stock));
 
-    // ── A EXPERIÊNCIA DE PINTURA É DESCOBERTA: O QUADRO ESPERA NA BANCADA ─────────────────────────────────────────
-    await g(() => { window.gameDebug.camp.discover('painting'); });
-    await sleep(400);
+    // ── O PEDIDO DA SISI FECHA: O QUADRO DELA ESPERA NA BANCADA ───────────────────────────────────────────────────
+    await g(() => { window.gameDebug.quest.event({ type: 'paint' }); });
+    await sleep(600);
     await drain();
+    await sleep(1600);
 
     // ── O Z NA BANCADA: O JOGO PARA E A GRADE APARECE ─────────────────────────────────────────────────────────────
     await openBuild();
     const opened = await build();
     log(`  grade: ${opened.free} verdes, ${opened.grass} de mato, ${opened.blocked} fechariam o caminho; cartas ${JSON.stringify(opened.cards)}`);
     assert('O Z na bancada para o jogo e mostra a grade: verde e vermelho', opened.open && opened.paused && opened.free >= 8 && opened.grass >= 15, JSON.stringify({ paused: opened.paused, free: opened.free, grass: opened.grass }));
-    assert('As cartas: a primeira construção da escada e o quadro como lembrança', opened.cards.map((c) => c.kind).join() === 'log,easel', JSON.stringify(opened.cards));
+    assert('As cartas: a primeira construção da escada, e o quadro da Sisi de presente', opened.cards.map((c) => c.kind).join() === 'log,easel', JSON.stringify(opened.cards));
     await shot('01-grade', { note: 'O jogo parado: a grade do acampamento, verde e vermelha' });
 
     // ── PÔR AS PEÇAS, COM O MOUSE: o miolo do acampamento enche ───────────────────────────────────────────────────
@@ -181,16 +182,16 @@ export default {
     await teleport(55, 48, 1, 0);
     await g(() => window.gameDebug.verbs.hidePrompt());
     await sleep(400);
-    await shot('03-foice', { note: 'A foice abriu espaço no mato do leste' });
+    await shot('03-foice', { note: 'A foice da Morte abriu espaço no mato do leste' });
 
-    // ── A GRADE MAIOR: O SINO E O QUADRO NO CHÃO NOVO ─────────────────────────────────────────────────────────────
+    // ── A GRADE MAIOR: O SINO E O QUADRO DA SISI NO CHÃO NOVO ─────────────────────────────────────────────────────
     await openBuild();
     const wider = await build();
     assert('Na grade, o mato cortado virou chão verde', wider.free >= full.free + 1 && wider.cells.some((c) => c.x === 57 && c.y === 47 && c.state === 'free'), JSON.stringify({ free: wider.free, before: full.free }));
     await shot('04-grade-expandida', { note: 'Depois da foice: mais chão verde para construir' });
     await placeCard('windChime', [57, 47]);
     const after = await home();
-    assert('A construção gastou o material certo, e a lembrança não custou nada', after.stock.wood === 0 && after.stock.stone === 0 && after.stock.charcoal === 0 && after.stock.ore === 0, JSON.stringify(after.stock));
+    assert('A construção gastou o material certo, e o presente não custou nada', after.stock.wood === 0 && after.stock.stone === 0 && after.stock.charcoal === 0 && after.stock.ore === 0, JSON.stringify(after.stock));
 
     // ── MUDAR UMA PEÇA DE LUGAR: CLICAR NELA, CLICAR NO NOVO TILE ─────────────────────────────────────────────────
     const tub = (await g(() => window.gameDebug.valley.pieces())).find((p) => p.kind === 'tub');

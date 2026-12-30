@@ -11,7 +11,7 @@ import { CAIRN_TEXTURE } from '@/game/render3d/cozyTextures';
 import { world3d } from '@/game/render3d/World3D';
 import { adventureState, type SkyQuestSave } from '@/game/runtime/adventureState';
 
-import { AstronomerScope, SPOT_TILE } from './AstronomerScope';
+import { AstronomerScope, SPOT_TILE, STAIR_FOOT } from './AstronomerScope';
 import { AstronomerForge } from './AstronomerForge';
 
 /**
@@ -44,7 +44,6 @@ export interface AstronomerHost {
   isFree: (x: number, y: number) => boolean;
   fling: (kind: HeldItemKind, fromX: number, fromY: number, toX: number, toY: number) => void;
   say: (script: DialogScript, at: { worldX: number; worldY: number }, onClosed?: () => void) => void;
-  showStation: (station: 'furnace' | 'anvil', at: { worldX: number; worldY: number }) => void;
   itemGet: (kind: HeldItemKind, onDone: () => void) => void;
   hop: (x: number, y: number, height?: number) => void;
   hearts: (x: number, y: number) => void;
@@ -231,10 +230,8 @@ export class AstronomerQuest {
 
   public talk(base: DialogScript, at: { worldX: number; worldY: number }): boolean {
     if (this.isDone) return false;
-    const say = (lines: I18nLine[], onClosed?: () => void, station?: 'furnace' | 'anvil'): void => {
-      this.host.say({ ...base, lines, onLine: (index) => {
-        if (station && index === lines.length - 1) this.host.showStation(station, at);
-      } }, at, () => {
+    const say = (lines: I18nLine[], onClosed?: () => void): void => {
+      this.host.say({ ...base, lines }, at, () => {
         onClosed?.();
         this.host.markHeard();
       });
@@ -245,19 +242,17 @@ export class AstronomerQuest {
         say([...base.lines, ...tLines('npc.astronautHint.ore')], () => {
           this.save.stage = 'iron';
           this.give('pickaxe', at);
-        }, 'furnace');
+        });
         return true;
-      case 'iron': {
+      case 'iron':
         if (this.host.held() === 'iron') { this.forge.deliverIron(base, at); return true; }
-        const ironStep = this.forge.ironStep();
-        say(tLines(`npc.astronautHint.${ironStep}`), () => {
-          if (ironStep === 'ore' && !this.host.owns('pickaxe') && !this.host.onGround('pickaxe')) this.give('pickaxe', at);
-        }, ironStep === 'iron' ? 'anvil' : 'furnace');
+        say(tLines(`npc.astronautHint.${this.forge.ironStep()}`), () => {
+          if (this.forge.ironStep() === 'ore' && !this.host.owns('pickaxe') && !this.host.onGround('pickaxe')) this.give('pickaxe', at);
+        });
         return true;
-      }
       case 'glass':
         if (this.host.held() === 'glass') { say(step('polish'), () => this.scope.startPolish()); return true; }
-        say(step('wait'), undefined, 'furnace');
+        say(step('wait'));
         return true;
       case 'polish':
         say(step('polish'), () => this.scope.openPolish());
@@ -298,7 +293,8 @@ export class AstronomerQuest {
       return true;
     }
     if (this.isTelescope(x, y)) {
-      this.scope.openSky();
+      if (this.host.isNight()) this.scope.openSky();
+      else this.host.waitForNight(x, y, () => this.scope.openSky(), this.isDone ? undefined : { from: STAIR_FOOT, beside: SPOT_TILE });
       return true;
     }
     return false;

@@ -81,10 +81,11 @@ export default {
     const visible = await driver.page.evaluate(() => Array.from(
       document.querySelectorAll('#zh-pause-root .zh-main .zh-pause-btn'), (b) => b.textContent,
     ));
-    // Cinco saidas: retornar, cesta de cogumelos, opcoes, as musicas e sair. Nenhuma delas e idioma, conversas nem levels.
-    assert('A pausa tem cinco saidas e cesta de cogumelos', visible.length === 5 && /Cesta|Basket/i.test(visible[1]), JSON.stringify(visible));
-    assert('E nenhuma delas e idioma, conversas nem levels', !visible.some((t) => /idioma|language|level|conversas|conversations/i.test(t)), JSON.stringify(visible));
-    await shot('pause-adventure', { note: 'A pausa: retornar, cesta de cogumelos, opcoes, musicas, sair', state: {} });
+    // Cinco saidas: retornar, as conversas (reler o que cada um disse, 2026-11-18), opcoes, as musicas (a vitrola) e
+    // sair. Nenhuma delas e idioma nem lista de levels.
+    assert('A pausa tem cinco saidas e mais nada', visible.length === 5 && /Conversas|Conversations/.test(visible[1]), JSON.stringify(visible));
+    assert('E nenhuma delas e idioma nem levels', !visible.some((t) => /idioma|language|level/i.test(t)), JSON.stringify(visible));
+    await shot('pause-adventure', { note: 'A pausa: retornar, conversas, opcoes, musicas, sair', state: {} });
     await Promise.all([
       driver.page.waitForFunction(() => {
         const fade = window.gameDebug?.scene.screenEffects().fade;

@@ -1,4 +1,3 @@
-import { showGlyphs } from '@/game/dialogs/ValleySpeech';
 import { t } from '@/game/i18n/i18n';
 import { setKeyCapture } from '@/game/runtime/accessibility';
 import { isPadEvent, usingPad } from '@/game/runtime/gamepad';
@@ -68,26 +67,26 @@ export class NameCard {
     paper.style.clipPath = tornEdge(seedOf('camp-sign'), 0.7);
     const title = document.createElement('div');
     title.className = 'zh-name-title';
-    showGlyphs(title, 'Casa|Desenhar', t('home.sign.title'));
+    title.textContent = t('home.sign.title');
     this.input = document.createElement('input');
     this.input.className = 'zh-name-input';
     this.input.type = 'text';
     this.input.maxLength = HOME_NAME_MAX;
     this.input.value = current;
+    this.input.placeholder = placeholder;
     this.input.autocomplete = 'off';
     this.input.spellcheck = false;
-    this.input.setAttribute('aria-label', t('home.sign.title') + '. ' + placeholder);
+    this.input.setAttribute('aria-label', t('home.sign.title'));
     paper.addEventListener('keydown', this.handleKey);
     paper.addEventListener('keyup', this.swallow);
     paper.addEventListener('keypress', this.swallow);
     const actions = document.createElement('div');
     actions.className = 'zh-name-actions';
-    actions.append(this.button(t('home.sign.write'), 'Concluído', () => this.write()),
-      this.button(t('home.sign.cancel'), 'Evitar', () => this.close()));
+    actions.append(this.button(t('home.sign.write'), () => this.write()), this.button(t('home.sign.cancel'), () => this.close()));
     const foot = document.createElement('div');
     this.foot = foot;
     foot.className = 'zh-name-foot';
-    showGlyphs(foot, 'Desenhar|Concluído', t(touch ? 'home.sign.keysTouch' : 'home.sign.keys'));
+    foot.textContent = t(touch ? 'home.sign.keysTouch' : 'home.sign.keys');
     paper.append(title, this.input, actions, foot);
     this.root.append(style, paper);
     this.root.addEventListener('pointerdown', (e) => { if (e.target === this.root) this.close(); });
@@ -109,7 +108,7 @@ export class NameCard {
     if (this.padKeys) return this.padKeys;
     this.padKeys = new PadKeyboard({ input: this.input, write: () => this.write(), close: () => this.close() });
     this.input.after(this.padKeys.element);
-    showGlyphs(this.foot, 'Controle|Desenhar|Concluído', t('home.sign.keysPad'));
+    this.foot.textContent = t('home.sign.keysPad');
     this.paper.style.width = 'min(560px, 96vw)';
     return this.padKeys;
   }
@@ -143,10 +142,10 @@ export class NameCard {
     this.detach();
   }
 
-  private button(label: string, glyph: string, act: () => void): HTMLButtonElement {
+  private button(label: string, act: () => void): HTMLButtonElement {
     const b = document.createElement('button');
     b.type = 'button';
-    showGlyphs(b, glyph, label);
+    b.textContent = label;
     b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); act(); });
     return b;
   }

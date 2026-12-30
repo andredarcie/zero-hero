@@ -2,7 +2,7 @@ import type * as Engine from '@/game/engine';
 
 import { getJukebox } from '@/game/audio/Jukebox';
 import { getSoundManager } from '@/game/audio/SoundManager';
-import { t } from '@/game/i18n/i18n';
+import { getLang, setLang, t, type Lang } from '@/game/i18n/i18n';
 import { getTextScale, isBindableKey, isCalmGames, isInstantText, isReducedMotion, setCalmGames, setInstantText, setKeyCapture, setReducedMotion, setTextScale, TEXT_SCALES } from '@/game/runtime/accessibility';
 import { hasPadRumble, padConnected, setPadRumble } from '@/game/runtime/gamepad';
 import {
@@ -187,7 +187,7 @@ export interface PauseMenuCallbacks {
   /** Abre o ajuste do zoom por cima do jogo parado (ver ZoomSetup); sem ele, a linha do zoom não aparece. */
   onZoom?: () => void;
   /** Abre o caderno das conversas por cima do menu (ver TalkLogOverlay); sem ele (fora da aventura), não há a saída. */
-  onBasket?: () => void;
+  onTalks?: () => void;
 }
 
 type OptionSection = { title: string; options: OptionDef[] };
@@ -203,6 +203,13 @@ const setFullscreen = (on: boolean): void => {
   if (on) void document.documentElement.requestFullscreen();
   else if (document.fullscreenElement) void document.exitFullscreen();
 };
+
+// Os nomes de idioma ficam na língua deles: é por eles que quem não lê a atual acha a saída.
+// Trocar recarrega a página (ver i18n.ts); a aventura já está salva a cada evento que muda o mundo.
+const LANGUAGES: { lang: Lang; name: string }[] = [
+  { lang: 'pt-br', name: 'Português' },
+  { lang: 'en', name: 'English' },
+];
 
 /** TODAS as opções do jogo. Só aparece o que este aparelho pode mudar. */
 const optionSections = (cb: PauseMenuCallbacks): OptionSection[] => {
@@ -306,6 +313,18 @@ const optionSections = (cb: PauseMenuCallbacks): OptionSection[] => {
     sections.push({ title: 'pause.sectionTouch', options: touch });
   }
 
+  sections.push({
+    title: 'pause.sectionGame',
+    options: [{
+      kind: 'choice',
+      label: 'pause.language',
+      values: LANGUAGES.map(({ lang, name }) => ({
+        text: () => name,
+        apply: () => setLang(lang),
+        active: () => getLang() === lang,
+      })),
+    }],
+  });
   return sections;
 };
 
@@ -348,10 +367,10 @@ export class PauseMenu {
 
     this.mainPage = this.pageEl('zh-main', t('pause.title'));
     this.mainButton(t('pause.resume'), () => this.cb.onResume());
-    // A cesta é acessível mesmo longe do acampamento.
-    if (this.cb.onBasket) {
-      const onBasket = this.cb.onBasket;
-        this.mainButton(t('pause.basket'), onBasket);
+    // AS CONVERSAS (pedido do autor, 2026-11-18): reler tudo o que os vizinhos disseram até aqui.
+    if (this.cb.onTalks) {
+      const onTalks = this.cb.onTalks;
+      this.mainButton(t('pause.talks'), onTalks);
     }
     this.optionsBtn = this.mainButton(t('pause.options'), () => this.showPage('options'));
     this.musicBtn = this.mainButton(t('pause.musicPage'), () => this.showPage('music'));

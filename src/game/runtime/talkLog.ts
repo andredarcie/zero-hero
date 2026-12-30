@@ -18,7 +18,6 @@ export type TalkSpeaker = 'npc' | 'narrator';
 export interface TalkLine {
   speaker: TalkSpeaker;
   text: string;
-  symbols?: string;
 }
 
 export interface TalkEntry {
@@ -48,7 +47,7 @@ export const talkEntry = (
   asset: script.npcAssetKey,
   ...(script.npcFrame === undefined ? {} : { frame: script.npcFrame }),
   day,
-  lines: heard.map((line) => ({ speaker: line.speaker, text: line.text, ...(typeof line.symbols === 'string' ? { symbols: line.symbols } : {}) })),
+  lines: heard.map((l) => ({ speaker: l.speaker, text: l.text })),
 });
 
 /**
@@ -83,7 +82,7 @@ export const cleanTalks = (value: unknown): TalkEntry[] => {
   for (const raw of value as unknown[]) {
     const e = raw as Partial<TalkEntry> | null;
     if (!e || typeof e.who !== 'string' || !e.who.trim() || typeof e.color !== 'string' || typeof e.asset !== 'string') continue;
-    const lines = Array.isArray(e.lines) ? e.lines.filter(isLine).map((line) => ({ speaker: line.speaker, text: line.text, ...(typeof line.symbols === 'string' ? { symbols: line.symbols } : {}) })) : [];
+    const lines = Array.isArray(e.lines) ? e.lines.filter(isLine).map((l) => ({ speaker: l.speaker, text: l.text })) : [];
     if (lines.length === 0) continue;
     const day = Number.isInteger(e.day) && (e.day as number) >= 0 ? (e.day as number) : 0;
     out.push({

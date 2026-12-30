@@ -1,5 +1,4 @@
 import { DYE_COLORS, DYE_KINDS, type DyeKind } from '@/game/quests/dyePlants';
-import { dyeGlyph, glyphSprite, showGlyphs } from '@/game/dialogs/ValleySpeech';
 import { t } from '@/game/i18n/i18n';
 import { MinigameCaption } from '@/game/runtime/MinigameCaption';
 import { PaintKeyBrush } from '@/game/runtime/PaintKeyBrush';
@@ -63,7 +62,6 @@ const CSS = `
 `;
 
 export interface PaintingOverlayCallbacks {
-  onClear?: () => void;
   onDone: (canvas: HTMLCanvasElement) => void;
   /** Saiu sem terminar: o que já foi pintado fica para a próxima (`canvas`). */
   onCancel: (canvas: HTMLCanvasElement) => void;
@@ -150,8 +148,9 @@ export class PaintingOverlay {
       pot.dataset.color = kind;
       const swatch = document.createElement('i');
       swatch.style.background = DYE_COLORS[kind];
-      pot.setAttribute('aria-label', t(`fungi.dye.${kind}`));
-      pot.append(swatch, glyphSprite(dyeGlyph(kind)));
+      const name = document.createElement('span');
+      name.textContent = t(`fungi.dye.${kind}`);
+      pot.append(swatch, name);
       pot.addEventListener('click', () => this.pick(kind));
       this.pots.push(pot);
       potRow.appendChild(pot);
@@ -163,20 +162,15 @@ export class PaintingOverlay {
     const leave = document.createElement('button');
     leave.type = 'button';
     leave.className = 'zh-paint-action zh-dim';
-    showGlyphs(leave, 'Ir@180', t('npc.painterEasel.leave'));
+    leave.textContent = t('npc.painterEasel.leave');
     leave.addEventListener('click', () => this.cancel());
     this.doneBtn = document.createElement('button');
     this.doneBtn.type = 'button';
     this.doneBtn.className = 'zh-paint-action zh-paint-done';
-    showGlyphs(this.doneBtn, 'Concluído', t('npc.painterEasel.done'));
+    this.doneBtn.textContent = t('npc.painterEasel.done');
     this.doneBtn.disabled = !this.hasPaint;
     this.doneBtn.addEventListener('click', () => this.finish());
-    const clear = document.createElement('button');
-    clear.type = 'button';
-    clear.className = 'zh-paint-action';
-    clear.textContent = t('npc.painterEasel.clear');
-    clear.addEventListener('click', () => this.clearPainting());
-    row.append(leave, clear, this.doneBtn);
+    row.append(leave, this.doneBtn);
     side.appendChild(row);
     this.root.appendChild(side);
 
@@ -303,14 +297,6 @@ export class PaintingOverlay {
     this.last = undefined;
   };
 
-  private clearPainting(): void {
-    if (!this.hasPaint || !window.confirm(t('npc.painterEasel.confirm'))) return;
-    this.ctx.clearRect(0, 0, PAINT_W, PAINT_H);
-    this.hasPaint = false;
-    this.doneBtn.disabled = true;
-    this.cb.onClear?.();
-  }
-
   private finish(): void {
     if (!this.hasPaint || this.destroyed) return;
     this.cb.onDone(this.canvas);
@@ -333,7 +319,6 @@ export class PaintingOverlay {
     if (this.brush.keyDown(event)) { event.preventDefault(); event.stopPropagation(); return; }
     if (event.repeat) return;
     // Esc ou X saem (o que já foi pintado fica para a próxima); é o X que o B do controle aperta.
-    if (event.code === 'Delete') { this.clearPainting(); return; }
     if (event.code === 'Escape' || event.code === 'KeyX' || event.code === 'KeyK') {
       event.preventDefault();
       this.cancel();

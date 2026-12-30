@@ -19,14 +19,61 @@ export const FONT_FAMILY = "'Press Start 2P', monospace";
 // keeps a 1:1 texel→pixel mapping so glyphs stay razor sharp; the canvas'
 // image-rendering: pixelated handles any hi-DPI upscale crisply.
 export const TEXT_RESOLUTION = 1;
-export type DialogBoxMetrics = { boxHeight: number; margin: number };
+// A CAIXA DE FALA é uma barra no RODAPÉ (o formato tradicional), com UMA mensagem por vez — e
+// o quanto ela ocupa é UMA pergunta só: o desenho (DialogOverlay) e a câmera (GameScene, que
+// enquadra herói e NPC no que sobra ACIMA dela) leem a mesma resposta. Duas contas diferentes e
+// a fala taparia quem está falando.
+//
+// A altura sai da TIPOGRAFIA, não de uma fração fixa: ela é a placa do nome mais UMA ESTROFE — toda fala é
+// verso, e a caixa mostra a quadra inteira (quatro versos, um por linha, ver runtime/poemLayout), em qualquer
+// tela. Uma fração fixa serviria mal aos dois: sobra de barra vazia no monitor, verso cortado no telefone.
+// Piso e teto seguram os extremos (uma barra fina demais não é uma caixa de fala; metade da
+// tela num telefone deitado é a tela inteira).
+//
+// Telefone EM PÉ é o caso à parte: a tela é alta e estreita, e a barra baixinha deixava o texto miúdo
+// lá no pé, com a tela sobrando. Ali a fonte cresce com a largura, o retrato sobe para a linha do
+// nome (`isTallDialog`: o texto ganha a largura inteira) e a caixa assume um terço da tela.
+export const DIALOG_BOX_MIN_FONT = 17;
+export const DIALOG_BOX_MAX_FONT = 30;
+export const DIALOG_BOX_MIN_FRACTION = 0.2;
+export const DIALOG_BOX_MAX_FRACTION = 0.45;
 
-// The camera and the dialogue overlay reserve the same space at the bottom of the canvas.
+export const DIALOG_TALL_ASPECT = 1.35;
+export const DIALOG_TALL_MAX_WIDTH = 700;
+export const DIALOG_TALL_FONT_DIVISOR = 17;
+export const DIALOG_TALL_FRACTION = 0.32;
+/** Altura da caixa alta em ems: linha do retrato + quatro linhas de texto + respiro. */
+export const DIALOG_TALL_EMS = 11;
+
+export type DialogBoxMetrics = { boxHeight: number; fontSize: number; margin: number };
+
+export const isTallDialog = (width: number, height: number): boolean => (
+  width < DIALOG_TALL_MAX_WIDTH && height / width >= DIALOG_TALL_ASPECT
+);
+
+/** As medidas da caixa de fala, em pixels de tela, para um canvas de `width` × `height`. */
 export const dialogBoxMetrics = (width: number, height: number): DialogBoxMetrics => {
-  const edge = Math.min(width, height);
-  const margin = Math.round(Math.min(16, Math.max(8, edge * 0.025)));
-  const boxHeight = Math.round(Math.min(88, Math.max(62, edge * 0.17)));
-  return { boxHeight, margin };
+  const margin = Math.round(Math.min(20, Math.max(8, Math.min(width, height) * 0.02)));
+  if (isTallDialog(width, height)) {
+    const tallFont = Math.min(DIALOG_BOX_MAX_FONT, Math.max(DIALOG_BOX_MIN_FONT, Math.round(width / DIALOG_TALL_FONT_DIVISOR)));
+    return {
+      fontSize: tallFont,
+      margin,
+      boxHeight: Math.round(Math.min(height * DIALOG_BOX_MAX_FRACTION, Math.max(tallFont * DIALOG_TALL_EMS, height * DIALOG_TALL_FRACTION))),
+    };
+  }
+  // A largura manda (a caixa é uma barra), mas a altura tem voto: num telefone deitado uma
+  // fonte escolhida só pela largura empurraria a caixa por metade da tela.
+  const fontSize = Math.max(DIALOG_BOX_MIN_FONT, Math.min(DIALOG_BOX_MAX_FONT,
+    Math.round(Math.min(width / 36, height / 18))));
+  // A placa do nome e os quatro versos da quadra (1,42 em cada) com o respiro da caixa. Os degraus batem com os do
+  // CSS (o retrato e o respiro encolhem em 560px).
+  const ems = width < 560 ? 9.4 : 9.1;
+  const boxHeight = Math.round(Math.min(
+    height * DIALOG_BOX_MAX_FRACTION,
+    Math.max(fontSize * ems, height * DIALOG_BOX_MIN_FRACTION),
+  ));
+  return { boxHeight, fontSize, margin };
 };
 export const GAMEPLAY_HERO_SCALE = 1;
 export const GAMEPLAY_HERO_MAX_SIZE = Number.MAX_SAFE_INTEGER;
@@ -56,7 +103,17 @@ export const SCENE_DEPTHS = {
 export const HERO_FRAMES = {
   idleDown: 3,
   idleUp: 4,
-  // 0..8 conservam os índices da folha original, inclusive as poses de ação.
+  walkStart: 0,
+  walkEnd: 3,
+  /**
+   * AS POSES DE ATAQUE (Sprite Factory, acrescentadas a folha numa linha nova — nenhum id acima
+   * mudou). Duas, pela mesma regra do andar: o heroi e desenhado de FRENTE para baixo e para os
+   * lados (espelhado) e tem uma unica frame de costas para cima, entao uma pose so apareceria de
+   * barriga enquanto ele golpeia para o norte.
+   *
+   * São as poses do GESTO (o machado, a picareta, a foice, a chave na porta): sem elas o sprite do
+   * herói ficava na pose de parado enquanto o golpe inteiro acontecia ao lado.
+   */
   attack: 5,
   attackUp: 6,
   /**
@@ -66,11 +123,6 @@ export const HERO_FRAMES = {
    */
   meditate: 7,
   meditateIn: 8,
-  idleSide: 9,
-  // Contato, apoio, passagem e impulso de cada pé (docs/heroi-cozy/gerar-passada.mjs).
-  walkDown: [10, 11, 12, 13, 14, 15, 16, 17],
-  walkUp:   [18, 19, 20, 21, 22, 23, 24, 25],
-  walkSide: [26, 27, 28, 29, 30, 31, 32, 33],
 } as const;
 
 export const TIMINGS = {
@@ -86,7 +138,12 @@ export const TIMINGS = {
    * distância, não em tempo (ver walkCycleTiles).
    */
   moveDurationMs: 200,
-  /** Um ciclo de dois passos. A 200 ms por tile cada pose dura três atualizações de 60 Hz. */
+  /**
+   * Tiles covered by one full 4-frame stride — a property of the hero's legs, not of his speed.
+   * The walk cycle is driven by distance rather than by a frame rate (see HeroView), so the feet
+   * stay locked to the ground however fast he walks: slow down, and the legs slow down with him.
+   * Two tiles per stride puts the cycle near 13fps at a walking pace.
+   */
   walkCycleTiles: 2,
   grassRustleDurationMs: 110,
   toastFadeDelayMs: 1600,

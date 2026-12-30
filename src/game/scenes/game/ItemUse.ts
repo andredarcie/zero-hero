@@ -77,7 +77,7 @@ export class ItemUse {
           // de corpo e mora no esbarrao — ver handlePlayerBump.
           return false;
         }
-      } else if (!campfire.isHeldCold && this.host.torch.isFlammableHeld && this.host.torch.heldOnFire) {
+      } else if (this.host.torch.isFlammableHeld && this.host.torch.heldOnFire) {
         // Carry the flame into a dead campfire to reignite the world.
         this.host.swing.swingHeld(wx, wy);
         this.host.time.delayedCall(150, () => { this.host.fire.lightCampfire(campfire, wx, wy); });

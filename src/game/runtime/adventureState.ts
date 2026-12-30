@@ -57,8 +57,6 @@ export interface PaintPlot {
 export interface PaintQuestSave {
   stage: PaintStage;
   plots: PaintPlot[];
-  /** Sementes da bolsa reutilizável já usadas para escolher a próxima tinta. */
-  seeded?: number;
   /** O desenho do jogador (PNG em data URL): é ele que fica no quadro para sempre. */
   art?: string;
   /** Onde ela armou o quadro: ele só existe depois das tintas. */
@@ -82,7 +80,6 @@ export interface SkyQuestSave {
 
 /** Em que etapa a quest do Marco está, e como cada ofício saiu: é sobre isso que ele comenta. */
 export interface LumberQuestSave {
-  until?: number;
   stage: 'start' | 'gather' | 'ready' | 'light' | 'done';
   /** Há um galho em pé no cepo, esperando o machado. */
   standing: boolean;
@@ -147,8 +144,6 @@ export interface AdventureSnapshot {
   /** A hora do relógio: sem ela, toda volta seria meia-noite, e quem joga pouco nunca chegaria à próxima. */
   clock: number | null;
   /** Os cogumelos na cesta, a caminho da Shui. */
-  mushroomDays: Record<string, number>;
-  fireUntil: Record<string, number>;
   basket: HeldItemKind[];
   seenDialogKeys: Set<string>;
   seenItems: Set<string>;
@@ -212,7 +207,6 @@ const defaultSnapshot = (): AdventureSnapshot => ({
   endingSeen: false,
   day: 0,
   clock: null,
-  mushroomDays: {}, fireUntil: {},
   basket: [],
   seenDialogKeys: new Set(),
   seenItems: new Set(),
@@ -254,8 +248,6 @@ type StoredSnapshot = {
   endingSeen?: boolean;
   day?: number;
   clock?: number | null;
-  mushroomDays?: Record<string, number>;
-  fireUntil?: Record<string, number>;
   basket?: HeldItemKind[];
   seenDialogKeys?: string[];
   seenItems?: string[];
@@ -404,7 +396,6 @@ const load = (): AdventureSnapshot => {
       endingSeen: p.endingSeen === true,
       day: typeof p.day === 'number' ? p.day : 0,
       clock: typeof p.clock === 'number' ? p.clock : null,
-      mushroomDays: { ...p.mushroomDays }, fireUntil: { ...p.fireUntil },
       basket: Array.isArray(p.basket) ? p.basket : [],
       seenDialogKeys: new Set(p.seenDialogKeys ?? []),
       seenItems: new Set(p.seenItems ?? []),
@@ -469,7 +460,6 @@ export const saveAdventure = (): void => {
     endingSeen: s.endingSeen,
     day: s.day,
     clock: s.clock,
-    mushroomDays: s.mushroomDays, fireUntil: s.fireUntil,
     basket: s.basket,
     seenDialogKeys: [...s.seenDialogKeys],
     seenItems: [...s.seenItems],

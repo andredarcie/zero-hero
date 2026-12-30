@@ -465,19 +465,19 @@
           "[narrador] Pedras de fogueira, frias:\nesperam por outros dias."
         ],
         "rack": [
-          "[narrador] Cogumelos secando ao ar:\ncolheita do vale a guardar."
+          "[narrador] Cogumelos secando ao ar:\nlembrança da Shui, pra guardar."
         ],
         "easel": [
-          "[narrador] O quadro que a tua mão fez:\no cinza e a cor, de uma vez."
+          "[narrador] O quadro que a Sisi fez:\no cinza e a cor, de uma vez."
         ],
         "woodpile": [
-          "[narrador] Lenha seca, que o braço deu.\nAgora, o fogo é seu."
+          "[narrador] Lenha seca, que o Marco deu.\nAgora, o fogo é seu."
         ],
         "chart": [
-          "[narrador] O mapa de estrelas, feito\nno mirante, do teu jeito."
+          "[narrador] O mapa de estrelas, feito\npela Thea, do seu jeito."
         ],
         "tubEmpty": [
-          "[narrador] Sem tinta, a tina não vai tingir;\nas flores da horta vão servir."
+          "[narrador] Sem tinta, a tina não vai tingir;\nas flores da Sisi vão servir."
         ]
       },
       "cat.barrel": [
@@ -562,52 +562,6 @@
           "Todo bom verso precisa do seu silêncio. Corte um para mim."
         ]
       }
-    }
-  },
-  "_simbolos": {
-    "npc": {
-      "painterStep": {
-        "wait": [
-          "Durma no acampamento. / As flores estarão prontas pela manhã."
-        ]
-      },
-      "radiationSuit": {
-        "lines": [
-          "Observe os cogumelos do vale.",
-          "Colha quatro espécies diferentes. / Estes quatro tipos crescem aqui perto.",
-          "Use a faca para cortar o talo e limpe o cogumelo."
-        ]
-      },
-      "radiationSuitHint": {
-        "puffball": [
-          "Procure a bola branca ao norte."
-        ],
-        "inkCap": [
-          "Procure o chapéu-de-tinta a nordeste."
-        ],
-        "oyster": [
-          "Procure a ostra a sudeste."
-        ]
-      }
-    },
-    "death": {
-      "visit": [
-        "Pode continuar deitado. / Só vim conversar com você. / Volto ao acampamento nas próximas duas noites.",
-        "Na terceira noite, trago um presente. / Vou deixá-lo no seu acampamento."
-      ],
-      "visit2": [
-        "O camelo segue pela trilha carregando o peso que puseram em suas costas.",
-        "O camelo se torna leão. / O leão quebra o portão que bloqueia o caminho.",
-        "Imagine que todos os seus dias e noites se repetissem, sempre iguais. / Você viveria sua vida inteira outra vez?",
-        "Você diria não ou sim? / Pense nisso enquanto descansa."
-      ],
-      "visit3": [
-        "Esta é a terceira e última noite. / O leão se torna criança.",
-        "A criança planta uma semente e faz nascer uma flor. / Agora ela cria o próprio caminho.",
-        "Ame sua vida inteira, com todos os dias e noites como são, mesmo se tudo se repetir.",
-        "O presente que prometi é a minha foice. / Use a foice para cortar o mato. / Assim você abre espaço para o acampamento crescer.",
-        "Você pode criar sua própria estrela. / Durma bem. / Adeus."
-      ]
     }
   }
 }

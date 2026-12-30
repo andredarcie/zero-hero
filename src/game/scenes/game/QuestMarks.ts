@@ -47,7 +47,6 @@ export class QuestMarks {
    * livres do anel de oito em volta dele sao uma corrida so) — um bloco assim nunca fecha caminho.
    */
   public buildQuestMarks(): void {
-    if (this.host.adventure) return;
     const npcs = new Map<string, { x: number; y: number }>();
     const bounds = getWorldBounds();
     for (let cy = bounds.minCy; cy <= bounds.maxCy; cy += 1) {
@@ -101,7 +100,6 @@ export class QuestMarks {
     farewell: { from: readonly [number, number]; beside: { x: number; y: number }; script: DialogScript; goodbye: DialogScript; ship: { x: number; y: number } },
     onDone: () => void,
   ): Promise<void> {
-    if (this.host.adventure) { onDone(); return; }
     const { from, beside, script, goodbye, ship } = farewell;
     this.host.cutsceneActive = true;
     this.host.steps.stopBreathing();

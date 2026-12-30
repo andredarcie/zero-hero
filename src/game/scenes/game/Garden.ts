@@ -54,11 +54,9 @@ export class Garden {
   // The thrown water LANDED on a planted mound: the earth darkens, drinks, and germination
   // starts. (The bucket already emptied at the throw — see throwBucketWater.)
   public waterPlantSpot(spot: PlantSpotObject, wx: number, wy: number): void {
-    const painter = this.host.questSetup.painterQuest;
-    if (painter?.waterAt(spot)) {
+    if (this.host.questSetup.painterQuest?.waterAt(spot)) {
       getSoundManager().nature.playSplash();
       this.host.debris.spawnSmokePuff(wx, wy);
-      // O crescimento é contado no próprio canteiro e no caderno. Nenhum personagem chama o herói de volta.
       return;
     }
     if (!spot.water(PLANT_GROW_MS, () => this.growPlantedGrass(spot))) return;

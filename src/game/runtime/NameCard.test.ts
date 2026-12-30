@@ -39,11 +39,10 @@ describe('NameCard', () => {
     return { card, input, onWrite, onClose };
   };
 
-  it('preserva o nome digitado e mantém o nome padrão como descrição acessível', () => {
+  it('começa com o nome de agora e mostra o de sempre como dica, no tamanho da placa', () => {
     const { input } = open('Recanto');
     expect(input.value).toBe('Recanto');
-    expect(input.getAttribute('aria-label')).toContain('Acampamento do Zero');
-    expect(input.placeholder).toBe('');
+    expect(input.placeholder).toBe('Acampamento do Zero');
     expect(input.maxLength).toBe(HOME_NAME_MAX);
   });
 

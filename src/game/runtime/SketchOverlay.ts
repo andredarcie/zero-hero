@@ -1,4 +1,3 @@
-import { showGlyphs } from '@/game/dialogs/ValleySpeech';
 import { paintInk, type InkStroke } from '@/game/runtime/inkSketch';
 import { MinigameCaption } from '@/game/runtime/MinigameCaption';
 import { HAND_FONT, INK, KEY_BG, KEY_BORDER, SOFT_BLUR, paperTexture, seedOf, tornEdge } from '@/game/runtime/uiStyle';
@@ -203,16 +202,20 @@ export class SketchOverlay {
     caption.className = 'zh-sketch-caption';
     const name = document.createElement('h2');
     name.className = 'zh-sketch-name';
-    showGlyphs(name, 'Desenhar|Olhar', [v.name, v.latin].filter(Boolean).join('. '));
+    name.textContent = v.name;
+    const latin = document.createElement('p');
+    latin.className = 'zh-sketch-latin';
+    latin.textContent = v.latin;
     const fact = document.createElement('p');
     fact.className = 'zh-sketch-fact';
-    showGlyphs(fact, 'Olhar|Desenhar|Livro', v.fact);
-    caption.append(name, fact);
+    fact.textContent = v.fact;
+    caption.append(name, latin, fact);
     this.page.append(sheet, caption);
 
     const shut = document.createElement('button');
     shut.type = 'button';
     shut.className = 'zh-sketch-close';
+    shut.title = v.close;
     shut.setAttribute('aria-label', v.close);
     if (paper) shut.style.backgroundImage = `url(${paper})`;
     shut.appendChild(svg('', '0 0 32 32', CROSS));

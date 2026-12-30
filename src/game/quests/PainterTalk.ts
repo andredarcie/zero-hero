@@ -3,7 +3,7 @@
 
 import { getSoundManager } from '@/game/audio/SoundManager';
 import type { DialogScript } from '@/game/dialogs/NpcDialogs';
-import { symbolLine, withDialogCount, tLines, type I18nLine } from '@/game/i18n/i18n';
+import { t, tLines, type I18nLine } from '@/game/i18n/i18n';
 import { isLastQuest } from '@/game/runtime/QuestLog';
 import { PLOT_COUNT } from '@/game/quests/dyePlants';
 import type { PainterQuest } from './PainterQuest';
@@ -27,7 +27,7 @@ export class PainterTalk {
     };
     const step = (key: string): I18nLine[] => tLines(`npc.painterStep.${key}`);
     const remaining = (key: string, n: number): I18nLine[] => step(key)
-      .map((line) => withDialogCount(line, n));
+      .map((line) => ({ ...line, text: line.text.replace('{n}', String(n)) }));
 
     switch (this.host.save.stage) {
       case 'start':
@@ -102,8 +102,8 @@ export class PainterTalk {
   private reviewLines(): I18nLine[] {
     const { form, color } = this.host.save.review ?? { form: 'middle', color: 'all' };
     return [
-      symbolLine(`npc.painterReview.form.${form}`),
-      symbolLine(`npc.painterReview.color.${color}`),
+      { speaker: 'npc', text: t(`npc.painterReview.form.${form}`) },
+      { speaker: 'npc', text: t(`npc.painterReview.color.${color}`) },
       ...tLines('npc.painterReview.thanks'),
     ];
   }

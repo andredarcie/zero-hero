@@ -67,9 +67,9 @@ describe('as trilhas do vale', () => {
     setWorldData(JSON.parse(fs.readFileSync(path.resolve(here, '../../../public/world.json'), 'utf8')));
   });
 
-  it('liga a estrada aos quatro vizinhos e ao acampamento', () => {
+  it('duas, saindo da estrada antiga: uma até a Shui, outra até a Sisi, começando e acabando onde o autor desenhou', () => {
     const trails = valleyTrails();
-    expect(trails.map((t) => t.id)).toEqual(['trail-shui', 'trail-sisi', 'trail-thea', 'trail-marco', 'trail-camp']);
+    expect(trails.map((t) => t.id)).toEqual(['trail-shui', 'trail-sisi']);
     for (const [i, trail] of trails.entries()) {
       const [sx, sy] = AUTHORED_TRAILS[i].corners[0];
       const [ex, ey] = AUTHORED_TRAILS[i].corners.at(-1)!;

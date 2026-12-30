@@ -41,7 +41,7 @@ export class HeldTorch {
 
   /** O X nesta fogueira é do item na mão? A tocha acende nela, o balde a apaga e a chama reacende a morta. */
   public heldActsOnFire(fire: CampfireObject): boolean {
-    if (this.host.props.hearths.includes(fire) || fire.isHeldCold) return false;
+    if (this.host.props.hearths.includes(fire)) return false;
     if (fire.isLit) return this.host.heldItem === 'bucketFull' || this.isFlammableHeld;
     return this.isFlammableHeld && this.heldOnFire;
   }

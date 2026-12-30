@@ -22,6 +22,7 @@ import { PlaceTitle } from '@/game/runtime/PlaceTitle';
 import { gameClock } from '@/game/runtime/campRegrowth';
 import { getDay, getTimeOfDay, isNightTime } from '@/game/runtime/timeOfDay';
 import { gustAt } from '@/game/runtime/wind';
+import { getNpcHome } from '@/game/world/WorldData';
 import type * as Engine from '@/game/engine';
 import type { GameScene } from '../GameScene';
 import { ITEM_VISUAL_2D } from './sceneDefs';
@@ -56,13 +57,16 @@ export const pieceHandVerb = (kind: HomePieceKind | null): string | null => {
 
 /**
  * A HORA QUE A SOMBRA MARCA, arredondada à meia hora (é o que um relógio de sol dá de ler), ou null de noite: sem sol,
- * não há sombra. A leitura usa apenas números, no formato de 24 horas.
+ * não há sombra. Em português "15h" e "15h30"; em inglês "3 pm" e "3:30 pm".
  */
-export const sundialReading = (time: number): string | null => {
+export const sundialReading = (time: number, twelveHour: boolean): string | null => {
   if (time < 0.25 || time >= 0.75) return null;
   const halves = Math.round(time * 48) % 48;
   const hour = Math.floor(halves / 2);
-  return `${String(hour).padStart(2, '0')}:${halves % 2 === 1 ? '30' : '00'}`;
+  const half = halves % 2 === 1;
+  if (!twelveHour) return `${hour}h${half ? '30' : ''}`;
+  const h12 = hour % 12 === 0 ? 12 : hour % 12;
+  return `${h12}${half ? ':30' : ''} ${hour < 12 ? 'am' : 'pm'}`;
 };
 
 export class CampHome {
@@ -184,10 +188,8 @@ export class CampHome {
   public useDecorAt(x: number, y: number): boolean {
     const verb = this.decorVerbAt(x, y);
     if (verb === 'readHour') {
-      const reading = sundialReading(getTimeOfDay());
+      const reading = sundialReading(getTimeOfDay(), t('home.sundial.clock') === '12');
       this.note(reading ? t('home.sundial.hour').replace('{h}', reading) : t('home.sundial.night'), t('home.piece.sundial'));
-      this.title?.showSymbols(reading ? undefined : 'Noite|Evitar|Olhar', 'Dia|Olhar');
-      if (reading) this.title?.showClock(reading);
       getSoundManager().work.playFindTouch('bench');
       return true;
     }
@@ -206,7 +208,8 @@ export class CampHome {
     const dyes = this.dyes();
     if (dyes.length <= 1) {
       const visual = ITEM_VISUAL_2D.dyeBundle;
-      this.host.bumps.heroThought?.show(visual.texture, visual.frame, { x: 17, y: 17 });
+      const sisi = getNpcHome('painter');
+      this.host.bumps.heroThought?.show(visual.texture, visual.frame, sisi ? { x: sisi.worldX, y: sisi.worldY } : null);
       narrate('camp.tubEmpty');
       return;
     }
@@ -289,9 +292,7 @@ export class CampHome {
 
   /** O nome do lugar, escrito à mão no alto da tela. */
   public showTitle(): void {
-    const night = isNightTime();
-    this.note(this.homeName, night ? t('home.arrive.night') : t('home.arrive.day'));
-    this.title?.showSymbols('Acampamento', night ? 'Noite|Descansar' : 'Dia|Casa');
+    this.note(this.homeName, isNightTime() ? t('home.arrive.night') : t('home.arrive.day'));
   }
 
   public destroy(): void {

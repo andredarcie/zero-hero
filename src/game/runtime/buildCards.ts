@@ -1,5 +1,4 @@
 import { paperTexture } from '@/game/runtime/uiStyle';
-import { showGlyphs } from '@/game/dialogs/ValleySpeech';
 
 /**
  * A TÁBUA DO MODO DE CONSTRUÇÃO (runtime/BuildOverlay): o título com o material guardado na bancada, e as cartas do que
@@ -10,9 +9,9 @@ export interface BuildCardView {
   kind: string;
   icon: string;
   name: string;
-  /** O preço: o desenho do material, quanto pede e quanto a bancada tem. Vazio = lembrança de experiência. */
+  /** O preço: o desenho do material, quanto pede e quanto a bancada tem. Vazio = presente. */
   needs: ReadonlyArray<{ icon: string; label: string; need: number; have: number }>;
-  memento: boolean;
+  gift: boolean;
   state: 'ready' | 'lacking';
   next: boolean;
 }
@@ -26,12 +25,12 @@ export const renderTop = (
   top.replaceChildren();
   const head = document.createElement('div');
   head.className = 'zh-build-title';
-  head.style.setProperty('--glyph-size', '1.25em');
-  showGlyphs(head, 'Casa|Criar', title);
+  head.textContent = title;
   const row = document.createElement('div');
   row.className = 'zh-build-stock';
   for (const s of stock) {
     const chip = document.createElement('span');
+    chip.title = s.label;
     chip.setAttribute('aria-label', `${s.label}: ${s.count}`);
     const img = document.createElement('img');
     img.src = s.icon;
@@ -42,11 +41,11 @@ export const renderTop = (
   top.append(head, row);
 };
 
-/** As cartas: o desenho, o nome, o preço (em vermelho o que falta) ou "lembrança". A peça posta não tem carta. */
+/** As cartas: o desenho, o nome, o preço (em vermelho o que falta) ou "presente". A peça posta não tem carta. */
 export const renderCards = (
   box: HTMLElement,
   cards: readonly BuildCardView[],
-  opts: { cursor: number; armed: string | null; mementoText: string; onPick: (kind: string) => void },
+  opts: { cursor: number; armed: string | null; giftText: string; onPick: (kind: string) => void },
 ): void => {
   box.replaceChildren();
   const paper = paperTexture();
@@ -66,11 +65,10 @@ export const renderCards = (
     art.alt = card.name;
     const name = document.createElement('div');
     name.className = 'name';
-    name.style.setProperty('--glyph-size', '1.2em');
-    showGlyphs(name, card.state === 'ready' ? 'Colocar' : 'Algo falta', card.name);
+    name.textContent = card.name;
     const needs = document.createElement('div');
     needs.className = 'needs';
-    if (card.needs.length === 0) showGlyphs(needs, 'Livro', opts.mementoText);
+    if (card.needs.length === 0) needs.textContent = opts.giftText;
     for (const n of card.needs) {
       const slot = document.createElement('span');
       if (n.have < n.need) slot.className = 'lack';
@@ -81,8 +79,8 @@ export const renderCards = (
       needs.appendChild(slot);
     }
     el.append(art, name, needs);
-    // quem lê a tela ouve a carta inteira: o nome e o preço (ou "lembrança")
-    const price = card.needs.length === 0 ? opts.mementoText : card.needs.map((n) => `${n.need} ${n.label}`).join(', ');
+    // quem lê a tela ouve a carta inteira: o nome e o preço (ou "presente")
+    const price = card.needs.length === 0 ? needs.textContent ?? '' : card.needs.map((n) => `${n.need} ${n.label}`).join(', ');
     el.setAttribute('aria-label', `${card.name} — ${price}`);
     if (card.state !== 'ready') el.setAttribute('aria-disabled', 'true');
     el.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); opts.onPick(card.kind); });

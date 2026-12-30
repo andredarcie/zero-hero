@@ -9,7 +9,7 @@ import type { GameScene } from '../GameScene';
 /** O que GardenUnlock usa de GameScene. */
 export type GardenUnlockHost = Pick<GameScene,
   'actions' | 'cinema' | 'cutsceneActive' | 'arc' | 'hand' | 'hero' | 'heroBillboard'
-  | 'inventory' | 'itemManager' | 'movementController' | 'npcManager' | 'orders' | 'playerWorld' | 'props' | 'save' | 'sparkle' | 'steps'
+  | 'movementController' | 'npcManager' | 'orders' | 'playerWorld' | 'props' | 'save' | 'sparkle' | 'steps'
   | 'time' | 'tweens' | 'valley' | 'world3d'
 >;
 
@@ -46,17 +46,6 @@ export class GardenUnlock {
   /** A chave do jardim alto vai para a mão do herói, saltando de quem a entregou (se ele ainda está ali). */
   public giveGardenKey(from: { worldX: number; worldY: number } | undefined): void {
     if (!this.host.arc.reach('gardenKey')) return;
-    this.deliverKey(from);
-  }
-
-  public restoreMissingKey(): void {
-    if (this.host.arc.has('gate')) return;
-    if (!this.host.arc.has('gardenKey')) return;
-    if (this.host.inventory.owns('key') || this.host.itemManager?.snapshot().some((item) => item.kind === 'key')) return;
-    this.deliverKey(undefined);
-  }
-
-  private deliverKey(from: { worldX: number; worldY: number } | undefined): void {
     const { worldX: hx, worldY: hy } = this.host.playerWorld;
     if (from) {
       this.host.npcManager?.hop(from.worldX, from.worldY);
@@ -73,7 +62,7 @@ export class GardenUnlock {
    * disso tambem — ele e o mapa deste jogo.
    */
   public openGardenGate(): void {
-    if (!this.host.arc.has('gardenKey') || !this.host.arc.reach('gate')) return;
+    if (!this.host.arc.reach('gate')) return;
     for (const gate of this.host.props.gardenGates) gate.unlock();
     this.host.save.persistAdventure();
   }
@@ -89,8 +78,7 @@ export class GardenUnlock {
   public async playGardenUnlock(door: LockedDoorObject): Promise<void> {
     const hb = this.host.heroBillboard;
     const w3 = this.host.world3d;
-    if (!hb || !w3 || this.host.cutsceneActive || !this.host.arc.has('gardenKey')
-      || this.host.arc.has('gate') || !this.host.inventory.owns('key')) return;
+    if (!hb || !w3 || this.host.cutsceneActive) return;
     this.host.cutsceneActive = true;
     this.host.steps.stopBreathing();
     this.host.movementController?.interruptMovement(this.host.playerWorld.worldX, this.host.playerWorld.worldY);
@@ -110,6 +98,8 @@ export class GardenUnlock {
       .setPosition(hb.x - 0.1, hb.y + 0.02)
       .setElevation(0.55)
       .setDisplaySize(0.5, 0.5);
+    this.host.hand.clearHeldItem();
+    this.host.save.persistAdventure();
     sound.story.playKeyJingle();
     await this.host.cinema.tweenTo({ targets: key, x: hb.x + 0.16, y: hb.y - 0.1, elevation: 0.66, angle: -90, duration: 340, ease: 'Quad.easeOut' });
     await pause(120);
@@ -144,8 +134,6 @@ export class GardenUnlock {
     // 6. ABRIR: o portão velho range e as folhas giram para dentro. A chave vai com a folha, presa na fechadura.
     sound.story.playOldGateCreak();
     this.host.tweens.add({ targets: key, alpha: 0, duration: 200, ease: 'Quad.easeIn', onComplete: () => key.destroy() });
-    if (this.host.inventory.has('key')) this.host.hand.clearHeldItem();
-    else this.host.inventory.remove('key', 1);
     this.openGardenGate();
     this.host.sparkle.softWash(0xffecbe, 0.14, 1400);
     await pause(900);

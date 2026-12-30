@@ -155,8 +155,8 @@ const paintTrail = (trail: ValleyTrail): Painted | null => {
     const d = dist[idx];
     if (!(d < REACH_PX)) continue;
     const s = arc[idx];
-    // Até a terra mais gasta conserva uma faixa estreita no meio para indicar a continuação.
     const here = trailPresence(s, length, trail.seed);
+    if (here <= 0) continue;
     // O ruído da terra em pixel do MUNDO: cada trilha tem o seu desenho, e nenhuma repete a outra.
     const x = (idx % w) + minX * ROAD_PX;
     const y = Math.floor(idx / w) + minY * ROAD_PX;
@@ -167,13 +167,12 @@ const paintTrail = (trail: ValleyTrail): Painted | null => {
     const edge = half + (roadBlotch(x, y, 3, 4) - 0.5) * 1.8;
     const cover = d < edge ? 1 : d < edge + 1.6 ? 0.45 : 0;
     const gap = roadBlotch(x, y, 5, 3) * 0.6 + roadNoise(x, y, 9) * 0.4;
-    const trace = d < 1.45 + roadNoise(x, y, trail.seed) * 0.4;
-    if (!trace && (cover <= 0 || gap > worn * cover + 0.08)) continue;
+    if (cover <= 0 || gap > worn * cover + 0.08) continue;
     const [r, g, b] = rgb(roadColor(x, y));
     image.data[idx * 4] = r;
     image.data[idx * 4 + 1] = g;
     image.data[idx * 4 + 2] = b;
-    image.data[idx * 4 + 3] = trace ? DIRT_ALPHA * (0.55 + here * 0.45) : DIRT_ALPHA;
+    image.data[idx * 4 + 3] = DIRT_ALPHA;
   }
   ctx.putImageData(image, 0, 0);
   return { canvas, minX, maxX, minY, maxY };

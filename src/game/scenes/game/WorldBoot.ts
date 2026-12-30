@@ -1,7 +1,6 @@
 // O MAPA MONTADO (o resto do create): as peças do world.json, a vida do vale e as quests, e o fecho — shaders, a
 // pausa ou a volta ao editor, os balões, a abertura.
 
-import { TOOL_SPOTS } from '@/game/runtime/soloValley';
 import * as Engine from '@/game/engine';
 import { isLifeHome } from '@/game/world/biomeLife';
 import { CHUNK_COLUMNS, CHUNK_ROWS } from '@/game/constants';
@@ -31,7 +30,6 @@ import { PlacementHints } from '@/game/runtime/PlacementHints';
 import { PauseTouchButton, isTouchDevice } from '@/game/runtime/PauseMenu';
 import { OldRoad } from '@/game/objects/OldRoad';
 import { Trails } from '@/game/objects/Trails';
-import { LAVA_LESSON } from '@/game/world/valleyGuidance';
 import { GardenMist } from '@/game/objects/GardenMist';
 import { BigTrees } from '@/game/objects/BigTrees';
 import { CoconutPalms } from '@/game/objects/CoconutPalms';
@@ -46,11 +44,14 @@ import { BirdLife } from '@/game/objects/BirdLife';
 import { KoiPond } from '@/game/objects/KoiPond';
 import { NatureLife } from '@/game/objects/nature/NatureLife';
 import { Waterfall } from '@/game/objects/Waterfall';
-import { CAMP_RING, HeroCamp } from '@/game/objects/HeroCamp';
+import { HeroCamp } from '@/game/objects/HeroCamp';
 import { CampPieces } from '@/game/objects/CampPieces';
 import { FpsCounter } from '@/game/runtime/FpsCounter';
 import { getCampfires, getDryBushes, getDryTrees, getDryShrubs, getLavaTiles, getWaterTiles, getBridgeSpots, getPlantSpots, getToolboxes, getIronRocks, getCoalRocks, getFurnaces, getAltars, getMoonflowers, getLockedDoors, getSwingGates, getRocks, getTallGrass, getPlayerStart, getHearths, getGardenGates } from '@/game/world/WorldData';
 import { adventureState } from '@/game/runtime/adventureState';
+import { allQuestsDone, isQuestDone } from '@/game/runtime/QuestLog';
+import { NPC_QUESTS } from '@/game/dialogs/NpcQuests';
+import { NpcHomes } from '@/game/objects/NpcHomes';
 import { ValleyFinds } from '@/game/objects/ValleyFinds';
 import { CellTower } from '@/game/objects/CellTower';
 import { applyHeroCape } from '@/game/render3d/heroDye';
@@ -61,8 +62,8 @@ import { INTRO_WALK_TILES } from './sceneDefs';
 /** O que WorldBoot usa de GameScene (e a cena do motor, que ele passa a quem monta objetos do mundo). */
 export type WorldBootHost = Engine.Scene & Pick<GameScene,
   'actions' | 'adventure' | 'arc' | 'bumps' | 'camp' | 'chunkManager' | 'cinema' | 'cutsceneActive' | 'debug'
-  | 'events' | 'fire' | 'forage' | 'forge' | 'game' | 'gardenUnlock' | 'groundItems' | 'inventory' | 'itemManager' | 'input' | 'intro'
-  | 'machines' | 'marks' | 'morning' | 'pause' | 'playerWorld' | 'props' | 'query' | 'questSetup' | 'registry' | 'relics' | 'roastEnding' | 'save' | 'sparkle'
+  | 'events' | 'fire' | 'forage' | 'forge' | 'game' | 'gardenUnlock' | 'groundItems' | 'input' | 'intro'
+  | 'machines' | 'marks' | 'morning' | 'pause' | 'playerWorld' | 'props' | 'query' | 'questSetup' | 'registry' | 'relics' | 'save' | 'sparkle'
   | 'streamChunks' | 'swordPlanting' | 'time' | 'valley' | 'verbs' | 'view' | 'world3d'
 >;
 
@@ -87,17 +88,13 @@ export class WorldBoot {
     // jardim. Ela mora na MESMA classe das outras fogueiras (arte, luz, fumaca), so que fora da
     // lista que o dia acende e apaga sozinho.
     this.host.props.hearths = getHearths().map((h) => new CampfireObject(this.host, h.worldX, h.worldY, this.host.arc.has('hearth')));
-    // O pacote e o espeto esperam no mesmo tile da fogueira.
+    // O PACOTE DE MARSHMALLOW mora no canto do tile da fogueira do fim (dentro dele: nenhum sprite
+    // vaza do seu tile). É dele que sai o que vai ao espeto — o herói só traz o graveto.
     for (const h of getHearths()) {
       this.host.world3d?.objects.addBillboard(MARSHMALLOW_BAG_TEXTURE, 0)
         .setPosition(h.worldX + 0.28, h.worldY + 0.28)
         .setDisplaySize(0.42, 0.42);
     }
-    if (this.host.adventure) {
-      this.host.props.campfires.push(new CampfireObject(this.host, CAMP_RING.x, CAMP_RING.y, false));
-      this.host.fire.restoreFuel();
-    }
-    this.host.roastEnding.setSkewer(this.host.props.hearths[0]);
     // O PORTAO DO JARDIM e a porta trancada sem chave: quem a abre e o ultimo pedido fechado.
     this.host.props.gardenGates = getGardenGates().map((g) => {
       const gate = new LockedDoorObject(this.host, g.worldX, g.worldY, false, true);
@@ -162,10 +159,6 @@ export class WorldBoot {
     const lava = getLavaTiles();
     const lavaLight = lavaLightScales(lava);
     this.host.props.lavaTiles = lava.map((l, i) => new LavaObject(this.host, l.worldX, l.worldY, lavaLight[i]));
-    if (this.host.adventure) {
-      const { firstStep } = LAVA_LESSON;
-      this.host.props.lavaTiles.find((tile) => tile.worldX === firstStep.x && tile.worldY === firstStep.y)?.solidify(true);
-    }
     this.host.props.propRegistry = [
       { list: this.host.props.campfires },
       { list: this.host.props.hearths },
@@ -206,6 +199,7 @@ export class WorldBoot {
       this.host.valley.heroCamp = new HeroCamp();
       // O que o jogador já pôs no acampamento (o modo de construção da bancada).
       this.host.valley.campPieces = new CampPieces();
+      this.host.camp.catCare.build();
       this.host.camp.meditation.build();
       this.host.camp.skipping.build();
       this.host.valley.waterfall = new Waterfall(this.host);
@@ -241,6 +235,8 @@ export class WorldBoot {
       });
       // O guarda-sol da praia, de sentar e olhar o mar (scenes/game/SeaWatch).
       this.host.valley.beachSeat = new BeachSeat();
+      // Um jogo fechado entre o último pedido e a entrega da chave: ela chega agora.
+      if (allQuestsDone() && !this.host.arc.has('gardenKey')) this.host.time.delayedCall(900, () => this.host.gardenUnlock.giveGardenKey(undefined));
       this.host.valley.oldRoad = new OldRoad();
       this.host.valley.trails = new Trails();
       const garden = getHearths()[0];
@@ -255,18 +251,6 @@ export class WorldBoot {
       }
       // As relíquias enterradas: as trincas e a terra revirada das que já saíram (RelicDig).
       this.host.relics.build();
-      const { inventory, itemManager, groundItems } = this.host;
-      const supply = (kind: typeof TOOL_SPOTS[number][0], x: number, y: number, units = 1): void => {
-        if (!inventory.owns(kind) && !itemManager?.snapshot().some(i => i.kind === kind)) groundItems.dropNear(kind, units, x, y);
-      };
-      for (const [kind, x, y] of TOOL_SPOTS) {
-        if (kind === 'bucket' && (inventory.owns('bucketFull') || inventory.owns('bucketSand'))) continue;
-        supply(kind, x, y);
-      }
-      const st = adventureState();
-      if (st.paintQuest.stage === 'paint') supply('brush', 17, 16);
-      if (st.skyQuest.stage === 'carry') supply('telescope', 41, 6);
-      supply('dyeSeeds', 17, 15, 4);
       this.host.forage.mushroomKin = this.host.forage.makeMushroomKin();
       this.host.forage.mushroomGlow = this.host.forage.makeMushroomGlow();
       this.host.groundItems.enforceNpcFrontRule();
@@ -277,8 +261,10 @@ export class WorldBoot {
     this.host.questSetup.buildPainterQuest();
     this.host.questSetup.buildLumberQuest();
     this.host.questSetup.buildAstronomerQuest();
+    if (this.host.adventure) this.host.valley.npcHomes = new NpcHomes();
     // Com tudo no lugar: um save que deixou o herói num beco não o prende (RunSave.unstickHero).
     if (this.host.adventure) this.host.save.unstickHero();
+    this.host.marks.buildQuestMarks();
     this.host.streamChunks(true);
 
   }
@@ -334,6 +320,7 @@ export class WorldBoot {
     this.host.actions.installActionInput();
 
     // O GATO de quem ja fez algum favor volta junto com a partida.
+    if (Object.values(NPC_QUESTS).some(isQuestDone)) this.host.camp.catCare.ensure(false);
     // O LAR: a capa da cor que ele tingiu, a manta, a tina e a placa (CampHome). Fora da aventura, a capa de sempre.
     if (this.host.adventure) this.host.camp.home.applyLook();
     else applyHeroCape('natural', this.host);

@@ -31,7 +31,7 @@ const FLAME_TOP = 1.3;
 
 /** O que CampfireNight usa de GameScene (e a cena do motor, que ele passa a quem monta objetos do mundo). */
 export type CampfireNightHost = Engine.Scene & Pick<GameScene,
-  'actions' | 'adventure' | 'camera' | 'camp' | 'cinema' | 'cutsceneActive' | 'dialog' | 'dialogCam' | 'events' | 'fire' | 'hero' | 'life'
+  'actions' | 'camera' | 'camp' | 'cinema' | 'cutsceneActive' | 'dialog' | 'dialogCam' | 'events' | 'fire' | 'hero' | 'life'
   | 'npcManager' | 'pause' | 'playerWorld' | 'props' | 'query' | 'roastEnding' | 'save' | 'scale' | 'sparkle' | 'steps'
   | 'tileSize' | 'time' | 'tweens' | 'world3d'
 >;
@@ -57,7 +57,6 @@ export class CampfireNight {
     },
     onDone: () => void,
   ): Promise<void> {
-    if (this.host.adventure) { onDone(); return; }
     const { fire, pit, seat, npc } = night;
     const sound = getSoundManager();
     this.host.cutsceneActive = true;

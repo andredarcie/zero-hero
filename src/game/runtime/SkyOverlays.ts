@@ -1,4 +1,3 @@
-import { showGlyphs } from '@/game/dialogs/ValleySpeech';
 import { t } from '@/game/i18n/i18n';
 import {
   ensureNoteStyle, fitNotePaper, paperClip, WRITE_MS_PER_CHAR, WRITE_START_MS,
@@ -468,18 +467,14 @@ const buildSkyNote = (target: SkyTarget, art: HTMLCanvasElement | undefined, roo
   };
   const name = document.createElement('h2');
   name.className = 'zh-note-name';
-  const objectGlyph = target === 'moon' ? 'Lua cheia' : target === 'pleiades' ? 'Constelação' : 'Planeta';
-  const nameInk = ink(t(`sky.${target}.name`));
-  showGlyphs(nameInk, objectGlyph, t(`sky.${target}.name`));
-  name.appendChild(nameInk);
+  name.appendChild(ink(t(`sky.${target}.name`)));
   const notes = document.createElement('ul');
   notes.className = 'zh-note-notes';
-  const description = ['seen', 'fact'].map((key) => t(`sky.${target}.${key}`)).join(' ');
-  const note = document.createElement('li');
-  const noteInk = ink(description);
-  showGlyphs(noteInk, 'Telescópio|Olhar|' + objectGlyph + '|Concluído', description);
-  note.appendChild(noteInk);
-  notes.appendChild(note);
+  for (const key of ['seen', 'fact']) {
+    const li = document.createElement('li');
+    li.appendChild(ink(`~ ${t(`sky.${target}.${key}`)}`));
+    notes.appendChild(li);
+  }
   sheet.append(photo, name, notes);
   paper.appendChild(sheet);
   wrap.appendChild(paper);
@@ -509,7 +504,7 @@ export class SkyOverlay extends CraftOverlay {
   private sinceFind = 0;
   private lastFocusSound = 0;
 
-  public constructor(private readonly cb: SkyCallbacks, found: readonly SkyTarget[], private readonly daylight = false) {
+  public constructor(private readonly cb: SkyCallbacks, found: readonly SkyTarget[]) {
     super(cb.onLeave);
     this.found = new Set(found);
     const random = seededRandom(seedOf('thea-sky'));
@@ -623,7 +618,6 @@ export class SkyOverlay extends CraftOverlay {
     const up = this.held.has('ArrowUp') || this.held.has('KeyW') ? 1 : 0;
     const down = this.held.has('ArrowDown') || this.held.has('KeyS') ? 1 : 0;
     this.moveAim((right - left) * AIM_SPEED * dt, (down - up) * AIM_SPEED * dt);
-    if (this.daylight) { this.draw(); return; }
     for (const target of SKY_TARGETS) {
       const pos = POSITIONS[target];
       const near = Math.hypot(pos.x - this.aim.x, pos.y - this.aim.y) < LOCK_R;
@@ -633,7 +627,7 @@ export class SkyOverlay extends CraftOverlay {
         this.lastFocusSound = this.time;
         this.cb.onFocus();
       }
-      if (near && this.focus[target] >= 1 && before < 1) {
+      if (near && this.focus[target] >= 1 && !this.found.has(target)) {
         this.found.add(target);
         this.cb.onFound(target);
         this.showCard(target);
@@ -655,22 +649,6 @@ export class SkyOverlay extends CraftOverlay {
     ctx.fillRect(EYE_CX - EYE_R, EYE_CY - EYE_R, EYE_R * 2, EYE_R * 2);
     const originX = this.aim.x - EYE_CX;
     const originY = this.aim.y - EYE_CY;
-    if (this.daylight) {
-      const gradient = ctx.createLinearGradient(0, EYE_CY - EYE_R, 0, EYE_CY + EYE_R);
-      gradient.addColorStop(0, '#447ab0');
-      gradient.addColorStop(1, '#bee3e2');
-      ctx.fillStyle = gradient;
-      ctx.fillRect(EYE_CX - EYE_R, EYE_CY - EYE_R, EYE_R * 2, EYE_R * 2);
-      for (let i = 0; i < 18; i++) {
-        const x = Math.floor((i * 109 + this.time * 2) % (SKY_W + 80) - originX - 40);
-        const y = Math.floor(i * 71 % SKY_H - originY);
-        this.rect('#dce9df', x, y, 44, 4);
-        this.rect('#faf5dc', x + 7, y - 4, 30, 6);
-        this.rect('#faf5dc', x + 15, y - 8, 12, 4);
-      }
-      ctx.restore();
-      return;
-    }
     // A Via Láctea: uma faixa de névoa, para o céu ter onde se orientar.
     ctx.fillStyle = 'rgba(120, 136, 190, 0.035)';
     for (let x = 0; x < SKY_W; x += 2) {

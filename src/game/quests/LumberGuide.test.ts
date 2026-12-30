@@ -49,13 +49,26 @@ describe('o cepo do Marco', () => {
 });
 
 describe('a volta com o galho', () => {
-  it('voltar com madeira não interrompe a exploração nem muda a câmera', () => {
+  it('quem chega perto com o galho ouve a fala do cepo, e a câmera vai até ele na primeira caixa', () => {
     const { q, host, said } = quest({ held: 'wood' });
     q.update();
-    expect(host.hop).not.toHaveBeenCalled();
-    expect(host.glance).not.toHaveBeenCalled();
-    expect(said).toHaveLength(0);
-    expect(q.actionAt(BLOCK.x, BLOCK.y)).not.toBeNull();
+    expect(host.hop).toHaveBeenCalledWith(MARCO.worldX, MARCO.worldY, expect.any(Number));
+    expect(said).toHaveLength(1);
+    expect(said[0].lines.map((l) => l.text)).toEqual(tLines('npc.businessManStep.block').map((l) => l.text));
+    said[0].onLine?.(0);
+    expect(host.glance).toHaveBeenCalledWith(BLOCK, MARCO, expect.any(Function));
+  });
+
+  it('chama uma vez por galho: de novo só depois de largar este e voltar com outro', () => {
+    const { q, state, said } = quest({ held: 'wood' });
+    q.update();
+    q.update();
+    expect(said).toHaveLength(1);
+    state.held = 'none';
+    q.update();
+    state.held = 'wood';
+    q.update();
+    expect(said).toHaveLength(2);
   });
 
   it('não chama de longe, no meio de outra cena, nem depois que um galho já ficou de pé no cepo', () => {

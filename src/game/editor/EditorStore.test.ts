@@ -144,7 +144,6 @@ describe('peças', () => {
   });
 
   it('um NPC aparece uma vez só: pôr de novo em outro tile MOVE o personagem', () => {
-    store.entities.placeEntity({ list: 'npcs', type: 'wizard', worldX: 31, worldY: 53 });
     const wizard = store.entities.allEntities().find((e) => e.list === 'npcs' && e.type === 'wizard')!;
     const { x, y } = emptyTile(store);
     store.entities.placeEntity({ list: 'npcs', type: 'wizard', worldX: x, worldY: y });
@@ -165,9 +164,9 @@ describe('peças', () => {
 
   it('as contas do mundo: estatísticas e o mundo copiado', () => {
     const stats = store.checks.stats();
-    expect(stats.npcs).toBe(0);
-    // Oito cogumelos e a pedra na margem da travessia da Thea.
-    expect(stats.pickups).toBe(9);
+    expect(stats.npcs).toBe(5);
+    // Os oito cogumelos (os seis do pedido da Shui e os dois opcionais): os únicos itens soltos no mapa.
+    expect(stats.pickups).toBe(8);
     expect(stats.props).toBe(store.world.props.length);
     const copy = store.snapshotWorld();
     expect(copy).toEqual(store.world);
@@ -252,7 +251,6 @@ describe('ponto inicial, falas e mundo', () => {
     const world = loadWorld();
     const { worldX, worldY } = world.props[0];
     world.props.push({ type: 'rock', worldX, worldY });
-    world.chunks[1].npcs.push({ type: 'wizard', worldX: 13, worldY: -23 });
     const wizard = world.chunks.flatMap((c) => c.npcs).find((n) => n.type === 'wizard')!;
     const chunk = world.chunks.find((c) => c.npcs.length === 0)!;
     chunk.npcs.push({ type: 'wizard', worldX: chunk.cx * 12 + 1, worldY: chunk.cy * 12 + 1 });

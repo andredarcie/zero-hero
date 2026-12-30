@@ -94,7 +94,7 @@ export interface DevPanelHooks {
 export class DevPanel {
   private root?: HTMLDivElement;
   private fab?: HTMLButtonElement;
-  private tab: DevTab = DEV_TABS[0];
+  private tab: DevTab = 'Missões';
   private status = '';
   private pausedByUs = false;
   private main?: HTMLElement;
